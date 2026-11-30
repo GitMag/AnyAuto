@@ -176,6 +176,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     private boolean pushedKeep;
     private Boolean pushedKeyboard;   // keyboard on the display (true) or on the phone (false)
     private Boolean pushedPhoneOn;    // "Keep the phone's screen on"
+    private Boolean pushedStretch;    // "Stretch portrait apps"
     private int displayId = -1;
     private volatile ComponentName launched;
     private volatile Problem problem;
@@ -710,7 +711,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         }
     }
 
-    /** A setting changed (keyboard, full screen, phone screen, pointer buttons): the car's Mirror applies it now. */
+    /** A setting changed (keyboard, full screen, phone screen, pointer buttons, stretch): the car's Mirror applies it now. */
     public static void settingsChanged() {
         Mirror m = carShowing;
         if (m == null) return;
@@ -967,6 +968,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
             pushedKeep = false;
             pushedKeyboard = null;
             pushedPhoneOn = null;
+            pushedStretch = null;
             displayId = -1;
             launched = null;
         }
@@ -974,6 +976,19 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
             if (content.isEmpty()) {
                 setProblem(null); // no surface yet
                 return;
+            }
+            // before the display is made: Android reads it only then. A change while the display
+            // is up makes a new one, and the app moved to the phone with the old one: open it again
+            Boolean stretch = Prefs.stretchPortrait(context);
+            if (!stretch.equals(pushedStretch)) {
+                int id = s.stretchPortrait(stretch);
+                pushedStretch = stretch;
+                if (displayId >= 0 && id != displayId) {
+                    Log.i(TAG, "display " + displayId + " remade as " + id + " (stretch portrait apps " + stretch + ")");
+                    displayId = id;
+                    launched = null;
+                    pushedKeyboard = null;
+                }
             }
             boolean on = screen != null;
             int w = content.width(), h = content.height();

@@ -14,6 +14,7 @@ import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
+import android.hardware.display.VirtualDisplayConfig;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
@@ -80,6 +81,10 @@ public final class DisplayService extends IDisplayService.Stub {
     private volatile int displayId = -1;
     private Surface surface;
     private int width, height, dpi, flags;
+    // the setting "Stretch portrait apps", read when a display is made
+    private boolean stretch = true;
+    // the display was made to ignore apps' orientation and size limits (Android 16+)
+    private boolean stretched;
     private volatile String lastError = "";
     private volatile PhonePower phone;
     // the car's (and the headless car's) default; the preview asks for the phone's screen
@@ -128,15 +133,7 @@ public final class DisplayService extends IDisplayService.Stub {
             Surface old = surface;
             if (display == null) {
                 display = create(w, h, d, s);
-                displayId = display.getDisplay().getDisplayId();
-                Log.i(TAG, "display " + displayId + " " + w + "x" + h + "@" + d + " flags 0x" + Integer.toHexString(flags));
-                keepLandscape();
-                applyKeyboard();
-                ownGroup = ownGroup(displayId);
-                Log.i(TAG, "display " + displayId + (ownGroup
-                        ? " has its own display group: the phone is left alone"
-                        : " is in the phone's display group: the phone is kept awake while the car shows it"));
-                applyPhoneMode();
+                made(w, h, d);
             } else {
                 display.setSurface(s);
                 if (w > 0 && h > 0 && d > 0 && (w != width || h != height || d != dpi)) {
@@ -161,6 +158,53 @@ public final class DisplayService extends IDisplayService.Stub {
         }
     }
 
+    /** A new display: it stays landscape, gets its keyboard, and it (or the phone) is kept awake. */
+    private void made(int w, int h, int d) {
+        displayId = display.getDisplay().getDisplayId();
+        Log.i(TAG, "display " + displayId + " " + w + "x" + h + "@" + d + " flags 0x" + Integer.toHexString(flags)
+                + (stretched ? ", portrait apps stretched" : ""));
+        keepLandscape();
+        applyKeyboard();
+        ownGroup = ownGroup(displayId);
+        Log.i(TAG, "display " + displayId + (ownGroup
+                ? " has its own display group: the phone is left alone"
+                : " is in the phone's display group: the phone is kept awake while the car shows it"));
+        applyPhoneMode();
+    }
+
+    @Override
+    public synchronized int stretchPortrait(boolean on) {
+        if (stretch == on) return displayId;
+        stretch = on;
+        if (display == null || on == stretched || ignoreSizeLimits() == null) return displayId;
+        // Android reads the switch only when it makes a display: make a new one on the same
+        // surface. The old one goes first, since a surface takes one display at a time; its apps
+        // move to the phone until the caller opens the app again.
+        try {
+            Log.i(TAG, "display " + displayId + " remade: portrait apps " + (on ? "stretched" : "upright"));
+            display.release();
+            display = null;
+            displayId = -1;
+            dropCarLock();
+            display = create(width, height, dpi, surface);
+            made(width, height, dpi);
+        } catch (Throwable t) {
+            lastError = "display: " + describe(t);
+            Log.w(TAG, lastError, t);
+        }
+        return displayId;
+    }
+
+    /** VirtualDisplayConfig.Builder.setIgnoreActivitySizeRestrictions (Android 16+), or null. */
+    private static Method ignoreSizeLimits() {
+        if (Build.VERSION.SDK_INT < 34) return null;
+        try {
+            return VirtualDisplayConfig.Builder.class.getMethod("setIgnoreActivitySizeRestrictions", boolean.class);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
     /** Tries the full flag set first and drops the newer, permission-gated flags one step at a time. */
     private VirtualDisplay create(int w, int h, int d, Surface s) throws Exception {
         DisplayManager dm = dm();
@@ -177,7 +221,7 @@ public final class DisplayService extends IDisplayService.Stub {
         for (int f : tries) {
             if (f < 0) continue;
             try {
-                VirtualDisplay vd = dm.createVirtualDisplay("AnyAuto", w, h, d, s, f);
+                VirtualDisplay vd = createDisplay(dm, w, h, d, s, f);
                 if (vd != null) {
                     flags = f;
                     return vd;
@@ -188,6 +232,27 @@ public final class DisplayService extends IDisplayService.Stub {
             }
         }
         throw last != null ? last : new IllegalStateException("createVirtualDisplay returned null");
+    }
+
+    /**
+     * Android 16+, with "Stretch portrait apps" on: a display that ignores every app's fixed
+     * orientation, aspect ratio and resizability, so a portrait-only app (Amap, Bilibili) fills
+     * the car's landscape screen instead of standing in a column in the middle. The system API
+     * VirtualDisplayConfig.Builder.setIgnoreActivitySizeRestrictions only needs a trusted display
+     * (DisplayManagerService). Before Android 16 the method is missing and apps stay upright.
+     */
+    private VirtualDisplay createDisplay(DisplayManager dm, int w, int h, int d, Surface s, int f) throws Exception {
+        stretched = false;
+        Method ignore = ignoreSizeLimits();
+        if (stretch && ignore != null && (f & TRUSTED) != 0) {
+            VirtualDisplayConfig.Builder b = new VirtualDisplayConfig.Builder("AnyAuto", w, h, d)
+                    .setFlags(f).setSurface(s);
+            ignore.invoke(b, true);
+            VirtualDisplay vd = dm.createVirtualDisplay(b.build());
+            stretched = vd != null;
+            return vd;
+        }
+        return dm.createVirtualDisplay("AnyAuto", w, h, d, s, f);
     }
 
     @Override
@@ -236,7 +301,8 @@ public final class DisplayService extends IDisplayService.Stub {
      * 270, 392x696), and the car's landscape surface then showed the whole display shrunk into a
      * narrow column, with the car's taps landing in the wrong places. Android 17 letterboxes such
      * apps by itself. Here every Android gets that: the app stays upright at full height in a
-     * column in the middle. Rotation 0 is the display's own shape, so a portrait-shaped dashboard
+     * column in the middle (on Android 16+ {@link #createDisplay} can make it fill the display
+     * instead: the setting "Stretch portrait apps"). Rotation 0 is the display's own shape, so a portrait-shaped dashboard
      * card stays portrait. Any one of the three settings was enough on Android 14; each is best
      * effort (all need SET_ORIENTATION, which the shell user has).
      */
@@ -493,6 +559,12 @@ public final class DisplayService extends IDisplayService.Stub {
         }
     }
 
+    /** The car display's wake lock belongs to its display id: a new display needs a new one. */
+    private void dropCarLock() {
+        if (carLock != null && carLock.isHeld()) carLock.release();
+        carLock = null;
+    }
+
     /** A screen wake lock for the car display's group only (hidden API, Android 13+); best effort. */
     private void carLock(boolean on) {
         try {
@@ -667,7 +739,7 @@ public final class DisplayService extends IDisplayService.Stub {
     @Override
     public synchronized void close() {
         if (phone != null) phone.releaseNow();
-        if (carLock != null && carLock.isHeld()) carLock.release();
+        dropCarLock();
         if (display != null) {
             Log.i(TAG, "display " + displayId + " released");
             display.release();
@@ -747,7 +819,7 @@ public final class DisplayService extends IDisplayService.Stub {
     @Override
     public synchronized String info() {
         return "display " + displayId + (display == null ? "" : " " + width + "x" + height + "@" + dpi
-                + " flags 0x" + Integer.toHexString(flags)) + ", Android " + Build.VERSION.SDK_INT
+                + " flags 0x" + Integer.toHexString(flags) + (stretched ? ", stretched" : "")) + ", Android " + Build.VERSION.SDK_INT
                 + ", uid " + Process.myUid() + (phone == null ? "" : ", " + phone.describe());
     }
 

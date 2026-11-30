@@ -38,7 +38,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
     static final String UNKNOWNAUTO = "com.mag.unknownauto";
     static final String UNKNOWNAUTO_RELEASES = "https://github.com/GitMag/UnknownAuto/releases/latest";
     private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_ON = 5,
-            MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9;
+            MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10;
 
     private LinearLayout cards;
     private TextView section, sectionCount;
@@ -144,6 +144,11 @@ public final class MainActivity extends Activity implements Shell.Listener {
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(0, MENU_FULL, 0, "Full screen in the car").setCheckable(true)
                 .setChecked(Prefs.fullScreen(this));
+        // Android 16+ only (DisplayService.createDisplay): older Android keeps such apps upright
+        if (Build.VERSION.SDK_INT >= 36) {
+            menu.add(0, MENU_STRETCH, 0, "Stretch portrait apps").setCheckable(true)
+                    .setChecked(Prefs.stretchPortrait(this));
+        }
         menu.add(0, MENU_PHONE_ON, 1, "Keep the phone's screen on").setCheckable(true)
                 .setChecked(Prefs.keepPhoneOn(this));
         menu.add(0, MENU_KEYBOARD, 2, "Keyboard");
@@ -164,6 +169,13 @@ public final class MainActivity extends Activity implements Shell.Listener {
             boolean on = !item.isChecked();
             item.setChecked(on);
             Prefs.setFullScreen(this, on);
+            Mirror.settingsChanged();
+            return true;
+        }
+        if (item.getItemId() == MENU_STRETCH) {
+            boolean on = !item.isChecked();
+            item.setChecked(on);
+            Prefs.setStretchPortrait(this, on);
             Mirror.settingsChanged();
             return true;
         }

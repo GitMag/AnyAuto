@@ -69,4 +69,11 @@ interface IDisplayService {
     // AnyAuto, its screen dark unless a setting keeps it on), 0 = its own (the phone is left
     // alone), -1 = no display yet.
     int phoneGroup() = 15;
+
+    // The setting "Stretch portrait apps" (Android 16+): true = every app fills the display, also
+    // portrait-only ones; false = those stand upright in a column in the middle. Android reads it
+    // only when it makes a display, so a change while a display is up makes a new one on the same
+    // surface (its apps move to the phone for a moment: open the app again). Returns the display
+    // id, which then differs from the old one; -1 = no display yet. Kept for new displays.
+    int stretchPortrait(boolean on) = 16;
 }

@@ -50,6 +50,20 @@ public final class Headless extends BroadcastReceiver {
                 }
                 // --ez here false: keyboard on the phone (the setting's "On the phone")
                 if (intent.hasExtra("here")) s.keyboardHere(intent.getBooleanExtra("here", true));
+                // --ez stretch true|false: the setting "Stretch portrait apps" (Android 16+); a
+                // display that is up is made again, so pass --es app to open the app on it again.
+                // With --ez prefonly true only the setting changes: a Mirror (the preview, the car)
+                // picks it up at its next sync, as after the menu.
+                if (intent.hasExtra("stretch")) {
+                    boolean on = intent.getBooleanExtra("stretch", true);
+                    Prefs.setStretchPortrait(c, on);
+                    if (intent.getBooleanExtra("prefonly", false)) {
+                        Mirror.settingsChanged();
+                        Log.i(TAG, "headless: stretch portrait apps " + on + " (setting only)");
+                        return;
+                    }
+                    Log.i(TAG, "headless: stretch portrait apps " + on + ": display " + s.stretchPortrait(on));
+                }
                 // --ez phoneon true: the setting "Keep the phone's screen on"
                 if (intent.hasExtra("phoneon")) s.phoneScreenOn(intent.getBooleanExtra("phoneon", false));
                 // --ez fights true: ask whether the flicker guard gave up darkening the phone

@@ -15,6 +15,7 @@ public final class Prefs {
     private static final String LAST = "last";
     private static final String KEYBOARD_ON_CAR = "keyboard_on_car";
     private static final String FULL_SCREEN = "full_screen";
+    private static final String STRETCH_PORTRAIT = "stretch_portrait";
     private static final String KEEP_PHONE_ON = "keep_phone_on";
     private static final String AUTO_UPDATE = "auto_update";
     private static final String UPDATE_CHECKED = "update_checked";
@@ -197,6 +198,18 @@ public final class Prefs {
 
     public static void setFullScreen(Context c, boolean on) {
         p(c).edit().putBoolean(FULL_SCREEN, on).apply();
+    }
+
+    /**
+     * Portrait-only apps fill the car screen instead of standing upright in a column in the
+     * middle (default on). Android 16+ only: older Android can't do it.
+     */
+    public static boolean stretchPortrait(Context c) {
+        return p(c).getBoolean(STRETCH_PORTRAIT, true);
+    }
+
+    public static void setStretchPortrait(Context c, boolean on) {
+        p(c).edit().putBoolean(STRETCH_PORTRAIT, on).apply();
     }
 
     /** The phone stays awake with its screen on while the car shows AnyAuto (default off). */
