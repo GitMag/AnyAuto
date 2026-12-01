@@ -14,6 +14,8 @@
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <!-- only to check GitHub for a new release while AnyAuto is open (Updater; can be turned off) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- the name of a paired Bluetooth keyboard or mouse (Android 12+; asked at first use) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <queries>
         <!-- the apps that can be put in the car: everything with a launcher icon -->
