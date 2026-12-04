@@ -151,6 +151,8 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     private final Rect stable = new Rect(), visible = new Rect();
     private Rect forced;              // the preview's simulated dashboard card
     private final Rect content = new Rect();
+    private int virtualW, virtualH, virtualDpi; // virtual display size/dpi (supersampled when > content)
+    private float contentScale = 1f;
     private final Rect navBar = new Rect(); // the car's navigation bar, or empty
     private int navSkip;                    // px at its top without buttons (under Android Auto's button)
     private boolean navRight;
@@ -310,7 +312,8 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     /** A tap at a point of the screen surface: the navigation bar's, or the app's (worker thread). */
     private void tap(float x, float y) {
         if (navBar.contains((int) x, (int) y)) navTap(Compositor.navButton(navBar, navSkip, dpi, y));
-        else if (content.contains((int) x, (int) y)) touch.click(x - content.left, y - content.top);
+        else if (content.contains((int) x, (int) y))
+            touch.click((x - content.left) * contentScale, (y - content.top) * contentScale);
     }
 
     /**
@@ -564,7 +567,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         float v = dir == DOWN ? -n : dir == UP ? n : 0;
         float h = dir == RIGHT ? n : dir == LEFT ? -n : 0;
         Log.d(TAG, "pointer scroll " + (vertical ? "v " + v : "h " + h));
-        inject(Touch.wheel(x - content.left, y - content.top, v, h));
+        inject(Touch.wheel((x - content.left) * contentScale, (y - content.top) * contentScale, v, h));
     }
 
     private static float clamp(float v, float lo, float hi) {
@@ -646,13 +649,13 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     public void scroll(float dx, float dy) {
         io.post(() -> {
             if (panning) movePointer(dx, dy);
-            else touch.scroll(dx, dy);
+            else touch.scroll(dx * contentScale, dy * contentScale);
         });
     }
 
     public void fling(float vx, float vy) {
         io.post(() -> {
-            if (!panning) touch.fling(vx, vy);
+            if (!panning) touch.fling(vx * contentScale, vy * contentScale);
         });
     }
 
@@ -669,7 +672,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                     y = content.exactCenterY();
                 }
             }
-            touch.scale(x - content.left, y - content.top, factor);
+            touch.scale((x - content.left) * contentScale, (y - content.top) * contentScale, factor);
         });
     }
 
@@ -678,7 +681,14 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         MotionEvent copy = MotionEvent.obtain(e);
         copy.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
         io.post(() -> {
-            copy.offsetLocation(-content.left, -content.top);
+            if (contentScale != 1f) {
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                m.setTranslate(-content.left, -content.top);
+                m.postScale(contentScale, contentScale);
+                copy.transform(m);
+            } else {
+                copy.offsetLocation(-content.left, -content.top);
+            }
             inject(copy);
         });
     }
@@ -861,11 +871,21 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                     + (right ? " (right" : " (left") + ", buttons from +" + skip + ")"));
         }
         compositor.nav(navBar, navSkip, navRight, launched != null);
-        if (!r.equals(content)) {
+        int targetH = Prefs.virtualHeight(context);
+        float scale = targetH > 0 && r.height() > 0 ? (float) targetH / r.height() : 1f;
+        int vw = Math.max(1, Math.round(r.width() * scale));
+        int vh = Math.max(1, Math.round(r.height() * scale));
+        int vd = Math.max(1, Math.round(dpi * scale));
+        if (!r.equals(content) || vw != virtualW || vh != virtualH || vd != virtualDpi) {
             content.set(r);
-            Log.i(TAG, "content " + content.toShortString() + " of " + screenW + "x" + screenH);
-            compositor.content(content, dpi);
-            touch.area(content.width(), content.height(), dpi, null);
+            contentScale = scale;
+            virtualW = vw;
+            virtualH = vh;
+            virtualDpi = vd;
+            Log.i(TAG, "content " + content.toShortString() + " of " + screenW + "x" + screenH
+                    + (scale != 1f ? " (virtual " + vw + "x" + vh + "@" + vd + ")" : ""));
+            compositor.content(content, vw, vh, dpi);
+            touch.area(vw, vh, vd, null);
         }
         if (px >= 0) showPointer(pointerShown); // still inside the app and the bar
         sync();
@@ -991,14 +1011,14 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                 }
             }
             boolean on = screen != null;
-            int w = content.width(), h = content.height();
-            if (displayId < 0 || on != pushedOn || w != pushedW || h != pushedH || dpi != pushedDpi) {
+            int w = virtualW, h = virtualH, d = virtualDpi;
+            if (displayId < 0 || on != pushedOn || w != pushedW || h != pushedH || d != pushedDpi) {
                 // without a screen the display gets no surface: it pauses instead of drawing for nobody
-                displayId = s.show(on ? compositor.input() : null, w, h, dpi);
+                displayId = s.show(on ? compositor.input() : null, w, h, d);
                 pushedOn = on;
                 pushedW = w;
                 pushedH = h;
-                pushedDpi = dpi;
+                pushedDpi = d;
                 if (displayId < 0) {
                     setProblem(Shell.rootOnOldAndroid()
                             ? new Problem("Shizuku runs as root",

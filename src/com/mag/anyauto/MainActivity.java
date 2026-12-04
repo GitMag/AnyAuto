@@ -38,7 +38,8 @@ public final class MainActivity extends Activity implements Shell.Listener {
     static final String UNKNOWNAUTO = "com.mag.unknownauto";
     static final String UNKNOWNAUTO_RELEASES = "https://github.com/GitMag/UnknownAuto/releases/latest";
     private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_ON = 5,
-            MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10;
+            MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
+            MENU_RESOLUTION = 11;
 
     private LinearLayout cards;
     private TextView section, sectionCount;
@@ -153,6 +154,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 .setChecked(Prefs.keepPhoneOn(this));
         menu.add(0, MENU_KEYBOARD, 2, "Keyboard");
         menu.add(0, MENU_NAV_SIDE, 3, "Navigation bar side");
+        menu.add(0, MENU_RESOLUTION, 3, "Display resolution");
         menu.add(0, MENU_POINTER, 3, "Pointer buttons (knob)").setCheckable(true)
                 .setChecked(Prefs.pointerButtons(this));
         menu.add(0, MENU_AUTO_UPDATE, 4, "Check for updates automatically").setCheckable(true)
@@ -239,6 +241,35 @@ public final class MainActivity extends Activity implements Shell.Listener {
                     .setTitle("Navigation bar on the car screen")
                     .setSingleChoiceItems(choices, Prefs.navRight(this) ? 1 : 0, (d, which) -> {
                         Prefs.setNavRight(this, which == 1);
+                        Mirror.settingsChanged();
+                        d.dismiss();
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+            return true;
+        }
+        if (item.getItemId() == MENU_RESOLUTION) {
+            int[] heights = {0, 360, 480, 720, 1080, 1440};
+            String[] choices = {
+                    "Car native (default)",
+                    "360p",
+                    "480p",
+                    "720p",
+                    "1080p",
+                    "1440p (2K)"
+            };
+            int current = Prefs.virtualHeight(this);
+            int checked = 0;
+            for (int i = 0; i < heights.length; i++) {
+                if (heights[i] == current) {
+                    checked = i;
+                    break;
+                }
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Car display resolution")
+                    .setSingleChoiceItems(choices, checked, (d, which) -> {
+                        Prefs.setVirtualHeight(this, heights[which]);
                         Mirror.settingsChanged();
                         d.dismiss();
                     })
