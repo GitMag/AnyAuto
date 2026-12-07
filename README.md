@@ -91,8 +91,14 @@ Android 15 and newer. To have them upright in a column in the middle instead, tu
 counts from the app's next start: if an app that was already open still stands in a column, tap
 **Close** on the car screen and open it again.
 
-Settings in ⋮: the bar on the left or right, full screen, stretching portrait apps, the keyboard
-on the car screen or the phone, keeping the phone's screen on, and pointer buttons for a knob.
+Video blurry on a small car screen? Choose ⋮ → **Display resolution**, such as 720p or 1080p.
+Apps then draw at that size and AnyAuto scales the picture down to the car screen, so YouTube and
+other video apps pick a sharper quality. Buttons and text stay the same size. Higher resolutions
+make the phone work harder. **Car native**, the default, draws at the car screen's own size.
+
+Settings in ⋮: the bar on the left or right, full screen, stretching portrait apps, the display
+resolution, the keyboard on the car screen or the phone, keeping the phone's screen on, and
+pointer buttons for a knob.
 
 ### Cars without a touch screen
 

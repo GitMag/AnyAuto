@@ -267,7 +267,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 }
             }
             new AlertDialog.Builder(this)
-                    .setTitle("Car display resolution")
+                    .setTitle("Display resolution")
                     .setSingleChoiceItems(choices, checked, (d, which) -> {
                         Prefs.setVirtualHeight(this, heights[which]);
                         Mirror.settingsChanged();

@@ -31,6 +31,13 @@ public final class Headless extends BroadcastReceiver {
             Log.i(TAG, "headless: pointer buttons " + Prefs.pointerButtons(c));
             return;
         }
+        // --ei vheight 0|360|480|720|1080|1440: the setting "Display resolution" (0 = car native)
+        if (intent.hasExtra("vheight")) {
+            Prefs.setVirtualHeight(c, intent.getIntExtra("vheight", 0));
+            Mirror.settingsChanged();
+            Log.i(TAG, "headless: display resolution " + Prefs.virtualHeight(c));
+            return;
+        }
         // --ez navright true|false: the setting "Navigation bar side"
         if (intent.hasExtra("navright")) {
             Prefs.setNavRight(c, intent.getBooleanExtra("navright", false));

@@ -721,7 +721,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         }
     }
 
-    /** A setting changed (keyboard, full screen, phone screen, pointer buttons, stretch): the car's Mirror applies it now. */
+    /** A setting changed (keyboard, full screen, phone screen, pointer buttons, stretch, display resolution): the car's Mirror applies it now. */
     public static void settingsChanged() {
         Mirror m = carShowing;
         if (m == null) return;
