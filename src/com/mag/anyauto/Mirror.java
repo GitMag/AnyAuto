@@ -185,6 +185,8 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     private final Runnable applyContent = this::applyContent;
     // a car Mirror has the display right now; the phone preview stays out of its way
     private static volatile Mirror carShowing;
+    // the newest Mirror (the preview's when no car shows AnyAuto), for Headless's test gestures
+    private static volatile Mirror newest;
     private static final CopyOnWriteArrayList<Runnable> carListeners = new CopyOnWriteArrayList<>();
 
     public Mirror(Context context, Listener listener, boolean car) {
@@ -196,6 +198,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         io = new Handler(thread.getLooper());
         touch = new Touch(io, this);
         Shell.addListener(this);
+        newest = this;
     }
 
     /** A new or changed screen surface (size or dpi), from the main thread. */
@@ -743,6 +746,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     public void release() {
         Shell.removeListener(this);
         if (carShowing == this) setCarShowing(null);
+        if (newest == this) newest = null;
         io.post(() -> {
             touch.cancel();
             IDisplayService s = pushedTo;
@@ -764,8 +768,15 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     /** Stops the worker without touching the display (a preview that never used it). */
     public void releaseQuietly() {
         Shell.removeListener(this);
+        if (newest == this) newest = null;
         compositor.release();
         thread.quitSafely();
+    }
+
+    /** The car's Mirror, else the newest (the preview's): where Headless plays test gestures. */
+    static Mirror forTests() {
+        Mirror m = carShowing;
+        return m != null ? m : newest;
     }
 
     /** True while AnyAuto is on the car screen: the one display is the car's then. */

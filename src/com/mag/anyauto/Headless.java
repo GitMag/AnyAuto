@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.SystemClock;
 import android.util.Log;
 
 /**
@@ -43,6 +44,27 @@ public final class Headless extends BroadcastReceiver {
             Prefs.setNavRight(c, intent.getBooleanExtra("navright", false));
             Mirror.settingsChanged();
             Log.i(TAG, "headless: navigation bar on the " + (Prefs.navRight(c) ? "right" : "left"));
+            return;
+        }
+        // --es gesture "scale 600 350 1.03 20 16; wait 300; scroll 0 -8 10 16; fling 0 -2000":
+        // Android Auto's surface callbacks, scripted, into the car's Mirror or the preview's
+        if (intent.hasExtra("gesture")) {
+            Mirror m = Mirror.forTests();
+            String script = intent.getStringExtra("gesture");
+            if (m == null || script == null) {
+                Log.w(TAG, "headless: no gestures without Try or the car showing AnyAuto");
+                return;
+            }
+            PendingResult result = goAsync();
+            new Thread(() -> {
+                try {
+                    play(m, script);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "headless: gesture " + e);
+                } finally {
+                    result.finish();
+                }
+            }, "gesture").start();
             return;
         }
         Shell.init(c);
@@ -118,5 +140,60 @@ public final class Headless extends BroadcastReceiver {
                 result.finish();
             }
         }, "anyauto-headless").start();
+    }
+
+    /**
+     * Plays a gesture script: commands split by ';', coordinates in the car screen's surface
+     * pixels, as Android Auto gives them. {@code n} steps {@code ms} apart (defaults 1 and 16);
+     * a scale's focus moves by (dx, dy) a step:
+     * <pre>
+     * scale x y factor [n ms dx dy]        Android Auto's onScale
+     * scalescroll x y factor [n ms dx dy]  the same, each step followed by the focus's onScroll
+     * scroll dx dy [n ms]                  onScroll (distances: previous minus current)
+     * fling vx vy | tap x y | wait ms
+     * </pre>
+     */
+    private static void play(Mirror m, String script) {
+        for (String cmd : script.split(";")) {
+            String[] w = cmd.trim().split("\\s+");
+            if (w[0].isEmpty()) continue;
+            float[] a = new float[7];
+            for (int i = 1; i < w.length && i <= a.length; i++) a[i - 1] = Float.parseFloat(w[i]);
+            int argc = w.length - 1;
+            switch (w[0]) {
+                case "scale":
+                case "scalescroll": {
+                    int n = argc > 3 ? (int) a[3] : 1;
+                    long ms = argc > 4 ? (long) a[4] : 16;
+                    for (int i = 0; i < n; i++) {
+                        m.scale(a[0] + i * a[5], a[1] + i * a[6], a[2]);
+                        if (w[0].equals("scalescroll") && i > 0) m.scroll(-a[5], -a[6]);
+                        SystemClock.sleep(ms);
+                    }
+                    break;
+                }
+                case "scroll": {
+                    int n = argc > 2 ? (int) a[2] : 1;
+                    long ms = argc > 3 ? (long) a[3] : 16;
+                    for (int i = 0; i < n; i++) {
+                        m.scroll(a[0], a[1]);
+                        SystemClock.sleep(ms);
+                    }
+                    break;
+                }
+                case "fling":
+                    m.fling(a[0], a[1]);
+                    break;
+                case "tap":
+                    m.click(a[0], a[1]);
+                    break;
+                case "wait":
+                    SystemClock.sleep((long) a[0]);
+                    break;
+                default:
+                    Log.w(TAG, "headless: gesture? " + cmd.trim());
+            }
+        }
+        Log.i(TAG, "headless: gesture done");
     }
 }
