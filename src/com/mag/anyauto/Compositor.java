@@ -135,6 +135,7 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
     private int cursorTex, cursorDownTex, cursorSize, cursorDpi;
     private float cursorX, cursorY;
     private boolean cursorShown, cursorDown;
+    private Rect focusBox;
     private final Runnable cursorRelease = () -> {
         cursorDown = false;
         draw();
@@ -227,8 +228,14 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
 
     /** The pointer's point in screen-surface pixels, and whether it shows. */
     void cursor(float x, float y, boolean shown) {
+        cursor(x, y, shown, null);
+    }
+
+    void cursor(float x, float y, boolean shown, Rect box) {
         gl.post(() -> {
-            if (x == cursorX && y == cursorY && shown == cursorShown) return;
+            if (x == cursorX && y == cursorY && shown == cursorShown
+                    && java.util.Objects.equals(box, focusBox)) return;
+            focusBox = box;
             cursorX = x;
             cursorY = y;
             cursorShown = shown;
@@ -434,20 +441,42 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
             GLES20.glViewport(nav.left, surfaceH - nav.bottom, nav.width(), nav.height());
             quadWith(program2, aPos2, aTex2, uTexM2, GLES20.GL_TEXTURE_2D, navTex, FLIP_Y);
         }
-        if (cursorShown && cursorDpi > 0) {
-            // centred on the point; Android bitmaps are premultiplied
-            int half = cursorSize / 2;
-            GLES20.glViewport(Math.round(cursorX) - half, surfaceH - Math.round(cursorY) - half, cursorSize, cursorSize);
-            GLES20.glEnable(GLES20.GL_BLEND);
-            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-            quadWith(program2, aPos2, aTex2, uTexM2, GLES20.GL_TEXTURE_2D, cursorDown ? cursorDownTex : cursorTex, FLIP_Y);
-            GLES20.glDisable(GLES20.GL_BLEND);
+        if (cursorShown && cursorDpi > 0 && (focusBox == null || overlayKind == NONE)) {
+            if (focusBox != null) {
+                int stroke = Math.max(2, Math.round(3 * dpi / 160f));
+                GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+                GLES20.glClearColor(0, 0.12f, 0.22f, 1);
+                outline(focusBox, stroke + 2);
+                GLES20.glClearColor(0, 0.92f, 1, 1);
+                outline(focusBox, stroke);
+                GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+            } else {
+                // Only the free pointer needs a ring. Keep the focused control unobstructed.
+                int half = cursorSize / 2;
+                GLES20.glViewport(Math.round(cursorX) - half, surfaceH - Math.round(cursorY) - half, cursorSize, cursorSize);
+                GLES20.glEnable(GLES20.GL_BLEND);
+                GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+                quadWith(program2, aPos2, aTex2, uTexM2, GLES20.GL_TEXTURE_2D, cursorDown ? cursorDownTex : cursorTex, FLIP_Y);
+                GLES20.glDisable(GLES20.GL_BLEND);
+            }
         }
         if (!EGL14.eglSwapBuffers(dpy, window) && !swapFailed) {
             swapFailed = true;
             Log.w(TAG, "compositor: the screen surface takes no frames (0x"
                     + Integer.toHexString(EGL14.eglGetError()) + ")");
         }
+    }
+
+    private void outline(Rect r, int stroke) {
+        int y = surfaceH - r.bottom;
+        GLES20.glScissor(r.left, y, r.width(), stroke);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glScissor(r.left, y + r.height() - stroke, r.width(), stroke);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glScissor(r.left, y, stroke, r.height());
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glScissor(r.right - stroke, y, stroke, r.height());
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
     }
 
     private void quadWith(int prog, int pos, int tex, int texMatrix, int target, int textureId, float[] m) {

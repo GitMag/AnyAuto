@@ -28,6 +28,7 @@ public final class Prefs {
     private static final String DARK_TOLD = "dark_told";
     private static final String CAR_KNOB = "car_knob";
     private static final String POINTER_TOLD = "pointer_told";
+    private static final String FOCUS = "focus_mode";
     private static final String POINTER_BUTTONS = "pointer_buttons";
     private static final String VIRTUAL_HEIGHT = "virtual_height";
 
@@ -160,6 +161,21 @@ public final class Prefs {
     /** Forgets the knob car and the pointer hints (tests: the headless car's {@code --ez knob false}). */
     static void forgetCarKnob(Context c) {
         p(c).edit().remove(CAR_KNOB).remove(POINTER_TOLD).apply();
+    }
+
+    static FocusMode appFocus(Context c, String pkg) {
+        return FocusMode.read(p(c).getString(FOCUS + "." + pkg, null), null);
+    }
+
+    static FocusMode focus(Context c, String pkg) {
+        SharedPreferences prefs = p(c);
+        return FocusMode.resolve(prefs.getString(FOCUS, null),
+                pkg == null ? null : prefs.getString(FOCUS + "." + pkg, null));
+    }
+
+    static void setFocus(Context c, String pkg, FocusMode mode) {
+        p(c).edit().putString(pkg == null ? FOCUS : FOCUS + "." + pkg,
+                mode == null ? null : mode.name()).apply();
     }
 
     /**

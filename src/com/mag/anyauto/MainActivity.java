@@ -39,7 +39,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
     static final String UNKNOWNAUTO_RELEASES = "https://github.com/GitMag/UnknownAuto/releases/latest";
     private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_ON = 5,
             MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
-            MENU_RESOLUTION = 11;
+            MENU_RESOLUTION = 11, MENU_FOCUS = 12;
 
     private LinearLayout cards;
     private TextView section, sectionCount;
@@ -145,6 +145,9 @@ public final class MainActivity extends Activity implements Shell.Listener {
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(0, MENU_FULL, 0, "Full screen in the car").setCheckable(true)
                 .setChecked(Prefs.fullScreen(this));
+        if (getResources().getBoolean(R.bool.smart_focus_supported)) {
+            menu.add(0, MENU_FOCUS, 3, R.string.smart_focus);
+        }
         // Android 15+ only (Stretch): older Android keeps such apps upright
         if (Stretch.available()) {
             menu.add(0, MENU_STRETCH, 0, "Stretch portrait apps").setCheckable(true)
@@ -187,6 +190,10 @@ public final class MainActivity extends Activity implements Shell.Listener {
             item.setChecked(on);
             Prefs.setKeepPhoneOn(this, on);
             Mirror.settingsChanged();
+            return true;
+        }
+        if (item.getItemId() == MENU_FOCUS) {
+            showFocusMode(null);
             return true;
         }
         if (item.getItemId() == MENU_POINTER) {
@@ -481,6 +488,55 @@ public final class MainActivity extends Activity implements Shell.Listener {
 
     // ------------------------------------------------------------------ actions
 
+    private String modeLabel(FocusMode mode) {
+        return getString(switch (mode) {
+            case AUTO -> R.string.focus_auto;
+            case SMART -> R.string.smart_focus;
+            case FREE -> R.string.focus_free;
+        });
+    }
+
+    private void showFocusMode(Apps.App app) {
+        String pkg = app == null ? null : app.component.getPackageName();
+        FocusMode global = Prefs.focus(this, null);
+        FocusMode selected = app == null ? global : Prefs.appFocus(this, pkg);
+        int offset = app == null ? 0 : 1;
+        String[] options = new String[FocusMode.values().length + offset];
+        if (app != null) options[0] = getString(R.string.focus_follow, modeLabel(global));
+        options[offset + FocusMode.AUTO.ordinal()] = getString(R.string.focus_auto_info);
+        options[offset + FocusMode.SMART.ordinal()] = getString(R.string.focus_smart_info);
+        options[offset + FocusMode.FREE.ordinal()] = getString(R.string.focus_free_info);
+        boolean connected = SmartFocusService.current() != null;
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(connected ? R.string.focus_title : R.string.focus_disconnected,
+                        app == null ? getString(R.string.focus_global) : app.label))
+                .setSingleChoiceItems(options, selected == null ? 0 : selected.ordinal() + offset, (d, which) -> {
+                    Prefs.setFocus(this, pkg, which < offset ? null : FocusMode.values()[which - offset]);
+                    d.dismiss();
+                    adapter.notifyDataSetChanged();
+                    Mirror.focusChanged();
+                    if (Prefs.focus(this, pkg) != FocusMode.FREE && SmartFocusService.current() == null)
+                        explainFocusService();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        if (!connected) dialog.setNeutralButton(R.string.enable_accessibility, (d, w) -> explainFocusService());
+        else if (app == null) dialog.setNeutralButton(R.string.disable_accessibility, (d, w) -> {
+            SmartFocusService service = SmartFocusService.current();
+            if (service != null) service.disableSelf();
+        });
+        dialog.show();
+    }
+
+    private void explainFocusService() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.smart_focus_title)
+                .setMessage(getString(R.string.focus_setup, getString(R.string.smart_focus_description),
+                        getString(R.string.smart_focus_title)))
+                .setPositiveButton(R.string.open_settings, (d, w) ->
+                        startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton(R.string.not_now, null).show();
+    }
+
     private void tryApp(Apps.App a) {
         if (Mirror.carShowing()) return;
         startActivity(new Intent(this, PreviewActivity.class).putExtra(PreviewActivity.EXTRA_APP, a.component));
@@ -576,6 +632,16 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 r.tryIt = Ui.textButton(MainActivity.this, "Try");
                 r.tryIt.setClickable(false);
                 r.tryIt.setFocusable(false);
+                if (getResources().getBoolean(R.bool.smart_focus_supported)) {
+                    // Only the mode selector handles its own clicks.
+                    r.focus = Ui.textButton(MainActivity.this, "");
+                    r.focus.setFocusable(false);
+                    r.focus.setPadding(dp(8), 0, dp(8), 0);
+                    row.addView(r.focus);
+                    r.tryIt.setMinWidth(dp(48));
+                    r.tryIt.setMinimumWidth(dp(48));
+                    r.tryIt.setPadding(dp(8), 0, dp(8), 0);
+                }
                 row.addView(r.tryIt);
                 row.setTag(r);
                 v = row;
@@ -585,6 +651,13 @@ public final class MainActivity extends Activity implements Shell.Listener {
             Apps.App a = chosen.get(i);
             r.icon.setImageDrawable(a.icon(getPackageManager()));
             r.label.setText(a.label);
+            if (r.focus != null) {
+                FocusMode mode = Prefs.appFocus(MainActivity.this, a.component.getPackageName());
+                String label = mode == null ? getString(R.string.focus_default) : modeLabel(mode);
+                r.focus.setText(label + " ▾");
+                r.focus.setContentDescription(getString(R.string.focus_accessible, a.label, label));
+                r.focus.setOnClickListener(view -> showFocusMode(a));
+            }
             r.tryIt.setAlpha(Mirror.carShowing() ? 0.38f : 1f);
             return v;
         }
@@ -593,7 +666,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
     private static final class Row {
         ImageView icon;
         TextView label;
-        Button tryIt;
+        Button tryIt, focus;
     }
 
     private int dp(float v) {
