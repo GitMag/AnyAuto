@@ -237,6 +237,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         touch = new Touch(io, this);
         Shell.addListener(this);
         newest = this;
+        if (car) FocusRecovery.check(this.context);
     }
 
     /** A new or changed screen surface (size or dpi), from the main thread. */
@@ -349,6 +350,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
             app = c;
             launched = null;
             relayout(); // a hidden navigation bar goes once an app is open
+            if (focusMode() != FocusMode.FREE) FocusRecovery.check(context);
         });
     }
 
@@ -1080,6 +1082,11 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     /** The app on the display now, or null. */
     public ComponentName currentApp() {
         return launched;
+    }
+
+    static ComponentName displayedApp() {
+        Mirror m = owner;
+        return m == null ? null : m.currentApp();
     }
 
     @Override

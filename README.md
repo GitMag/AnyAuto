@@ -143,6 +143,18 @@ bounds in the selected app on its virtual display while the pointer is active. I
 password fields and does not store or upload screen content. You can turn the service
 off in Accessibility settings at any time.
 
+**If smart focus disconnects:** Android can still show the service as enabled after
+a crash. When you open AnyAuto, connect the car or select an app that uses focus,
+AnyAuto gives Android three seconds to reconnect. If the service is still enabled
+but disconnected, AnyAuto can use Shizuku to briefly switch its own entry off and
+back on. This applies to Android user 0 only. It requires manual setup first and
+does not run for a displayed app set to Free pointer.
+
+Recovery is limited to one attempt per minute in the running app. Android stores all
+enabled accessibility services in one list. If the list changes during recovery,
+AnyAuto skips restoring the old list. If recovery fails, check **AnyAuto · Smart
+focus** in Accessibility settings and switch it off and back on.
+
 In pan mode (✥), after 10 seconds of inactivity, use **Confirm** in the car toolbar
 within the next 20 seconds. AnyAuto rechecks the window and control bounds before
 tapping. If the outline disappears, select the control again. Turning the knob still

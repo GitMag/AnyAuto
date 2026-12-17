@@ -178,6 +178,14 @@ public final class Prefs {
                 mode == null ? null : mode.name()).apply();
     }
 
+    static boolean needsFocus(Context c) {
+        if (focus(c, null) != FocusMode.FREE) return true;
+        for (ComponentName app : carAppComponents(c)) {
+            if (focus(c, app.getPackageName()) != FocusMode.FREE) return true;
+        }
+        return false;
+    }
+
     /**
      * The setting "Pointer buttons": Android Auto's buttons get Pointer, which turns them into
      * arrows, Tap and Done that move and click AnyAuto's pointer. For cars with a knob that

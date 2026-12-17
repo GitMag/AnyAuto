@@ -17,6 +17,7 @@ import android.hardware.display.VirtualDisplay;
 import android.hardware.display.VirtualDisplayConfig;
 import android.media.Image;
 import android.media.ImageReader;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -25,6 +26,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.Display;
@@ -37,12 +40,16 @@ import android.view.Surface;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Runs in the Shizuku-spawned process with the <b>shell</b> user's rights (uid 2000), the same
@@ -119,6 +126,55 @@ public final class DisplayService extends IDisplayService.Stub {
 
     public DisplayService(Context base) {
         context = new ShellContext(base != null ? base : systemContext());
+    }
+
+    @Override
+    public boolean reconnectFocus() {
+        // Only service the calling installation in the same Android user profile.
+        int uid = Binder.getCallingUid();
+        if (!UserHandle.getUserHandleForUid(uid).equals(Process.myUserHandle())
+                || !Process.myUserHandle().equals(UserHandle.getUserHandleForUid(0))) return false;
+        long token = Binder.clearCallingIdentity();
+        try {
+            // Neither the component nor the settings key is supplied by the caller.
+            ComponentName own = new ComponentName("com.mag.anyauto", SmartFocusService.class.getName());
+            if (context.getPackageManager().getServiceInfo(own, 0).applicationInfo.uid != uid) return false;
+            return FocusSwitch.cycle(new FocusSwitch.Store() {
+                public String read() { return focusSetting(null); }
+                public boolean write(String value) { return focusSetting(value) != null; }
+                public void settle() { SystemClock.sleep(300); }
+            }, own.flattenToString(), own.flattenToShortString());
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot reconnect smart focus: " + e.getClass().getSimpleName());
+            return false;
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    // The Shizuku process runs as shell, but its ContentResolver can report the app package.
+    // Use the system settings client, with a fixed user/key and a single literal value argument.
+    private static String focusSetting(String value) {
+        String key = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES;
+        ProcessBuilder command = new ProcessBuilder("/system/bin/settings", "--user", "0",
+                value == null ? "get" : "put", "secure", key);
+        if (value != null) command.command().add(value);
+        try {
+            java.lang.Process child = command.redirectErrorStream(true).start();
+            try (BufferedReader out = new BufferedReader(new InputStreamReader(child.getInputStream()))) {
+                if (!child.waitFor(2, TimeUnit.SECONDS) || child.exitValue() != 0) return null;
+                String line = out.readLine();
+                if (value != null) return line == null ? value : null;
+                return line != null && out.readLine() == null ? line : null;
+            } finally {
+                if (child.isAlive()) child.destroyForcibly();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException e) {
+            Log.w(TAG, "Smart focus settings client unavailable: " + e.getClass().getSimpleName());
+        }
+        return null;
     }
 
     @Override

@@ -117,6 +117,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         Shell.addListener(this);
         Mirror.addCarListener(carChanged);
         Shell.connect();
+        FocusRecovery.check(this);
         new Thread(() -> {
             List<Apps.App> apps = Apps.chosen(this);
             runOnUiThread(() -> {
@@ -515,6 +516,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                     d.dismiss();
                     adapter.notifyDataSetChanged();
                     Mirror.focusChanged();
+                    FocusRecovery.check(this);
                     if (Prefs.focus(this, pkg) != FocusMode.FREE && SmartFocusService.current() == null)
                         explainFocusService();
                 })

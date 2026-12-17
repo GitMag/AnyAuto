@@ -77,6 +77,10 @@ interface IDisplayService {
     // id, which then differs from the old one; -1 = no display yet. Kept for new displays.
     int stretchPortrait(boolean on) = 16;
 
+    // Retry only this installation's already-enabled smart focus service.
+    // The result reports whether the settings were restored. Binding happens asynchronously.
+    boolean reconnectFocus() = 19;
+
     // Android 15, which has no such switch for a display: Android's own per-app override
     // OVERRIDE_ANY_ORIENTATION_TO_USER, put on the apps in put and taken off those in remove
     // (package names). It counts only on screens that ignore apps' orientation (the car's, not

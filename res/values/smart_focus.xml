@@ -2,7 +2,8 @@
 <resources>
     <bool name="smart_focus_supported">false</bool>
     <string name="smart_focus_title">AnyAuto · Smart focus</string>
-    <string name="smart_focus_description">AnyAuto uses accessibility to find controls in the app shown on its virtual display. Use the knob to move the outline and press to tap. The service checks control positions while you use the pointer. It skips password fields and does not save or send screen content.</string>
+    <string name="smart_focus_description">AnyAuto uses accessibility to find controls in the app shown on its virtual display. Use the knob to move the outline and press to tap. The service checks control positions while you use the pointer. It skips password fields and does not save or send screen content.\n\nIf you enable this service and it disconnects, AnyAuto may use Shizuku to switch this service off and back on. Turn it off in Accessibility settings to stop automatic recovery.</string>
+    <string name="focus_reconnect">Smart focus is disconnected. Check the AnyAuto service in Accessibility settings and turn it off and back on if needed.</string>
     <string name="smart_focus">Smart focus</string>
     <string name="focus_auto">Auto</string>
     <string name="focus_free">Free pointer</string>
