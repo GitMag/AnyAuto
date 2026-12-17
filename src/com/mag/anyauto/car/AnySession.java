@@ -1,7 +1,11 @@
 package com.mag.anyauto.car;
 
+import android.content.ComponentCallbacks;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.os.LocaleList;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -33,9 +37,26 @@ public final class AnySession extends Session {
             if (screen != null) screen.invalidate();
         }, true);
         screen = new MirrorScreen(c, mirror);
+        // Unlike the phone activities, a car session can outlive a system language change.
+        Context phone = c.getApplicationContext();
+        ComponentCallbacks languages = new ComponentCallbacks() {
+            private LocaleList locales = phone.getResources().getConfiguration().getLocales();
+
+            @Override public void onConfigurationChanged(@NonNull Configuration config) {
+                if (locales.equals(config.getLocales())) return;
+                locales = config.getLocales();
+                mirror.refreshLanguage();
+                ScreenManager screens = c.getCarService(ScreenManager.class);
+                if (screens.getStackSize() > 0) screens.getTop().invalidate();
+            }
+
+            @Override public void onLowMemory() { }
+        };
+        phone.registerComponentCallbacks(languages);
         getLifecycle().addObserver(new DefaultLifecycleObserver() {
             @Override
             public void onDestroy(@NonNull LifecycleOwner owner) {
+                phone.unregisterComponentCallbacks(languages);
                 mirror.release();
             }
         });

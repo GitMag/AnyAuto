@@ -63,7 +63,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.HORIZONTAL);
         sec.setPadding(dp(16), dp(16), dp(16), dp(4));
-        section = Ui.text(this, "In the car", 14, true, Ui.accent(this));
+        section = Ui.text(this, getString(R.string.in_car), 14, true, Ui.accent(this));
         sec.addView(section, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         sectionCount = Ui.text(this, "", 14, false, Ui.text2(this));
         sec.addView(sectionCount);
@@ -82,7 +82,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
             if (a != null) tryApp(a);
         });
 
-        Button choose = Ui.filled(this, "Choose apps");
+        Button choose = Ui.filled(this, getString(R.string.choose_apps));
         choose.setOnClickListener(v -> startActivity(new Intent(this, PickerActivity.class)));
 
         FrameLayout root = new FrameLayout(this);
@@ -143,25 +143,25 @@ public final class MainActivity extends Activity implements Shell.Listener {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, MENU_FULL, 0, "Full screen in the car").setCheckable(true)
+        menu.add(0, MENU_FULL, 0, R.string.full_screen).setCheckable(true)
                 .setChecked(Prefs.fullScreen(this));
         // Android 15+ only (Stretch): older Android keeps such apps upright
         if (Stretch.available()) {
-            menu.add(0, MENU_STRETCH, 0, "Stretch portrait apps").setCheckable(true)
+            menu.add(0, MENU_STRETCH, 0, R.string.stretch_portrait).setCheckable(true)
                     .setChecked(Prefs.stretchPortrait(this));
         }
-        menu.add(0, MENU_PHONE_ON, 1, "Keep the phone's screen on").setCheckable(true)
+        menu.add(0, MENU_PHONE_ON, 1, R.string.keep_phone_on).setCheckable(true)
                 .setChecked(Prefs.keepPhoneOn(this));
-        menu.add(0, MENU_KEYBOARD, 2, "Keyboard");
-        menu.add(0, MENU_NAV_SIDE, 3, "Navigation bar side");
-        menu.add(0, MENU_RESOLUTION, 3, "Display resolution");
-        menu.add(0, MENU_POINTER, 3, "Pointer buttons (knob)").setCheckable(true)
+        menu.add(0, MENU_KEYBOARD, 2, R.string.keyboard);
+        menu.add(0, MENU_NAV_SIDE, 3, R.string.nav_side);
+        menu.add(0, MENU_RESOLUTION, 3, R.string.display_resolution);
+        menu.add(0, MENU_POINTER, 3, R.string.pointer_buttons_knob).setCheckable(true)
                 .setChecked(Prefs.pointerButtons(this));
-        menu.add(0, MENU_AUTO_UPDATE, 4, "Check for updates automatically").setCheckable(true)
+        menu.add(0, MENU_AUTO_UPDATE, 4, R.string.auto_update).setCheckable(true)
                 .setChecked(Prefs.autoUpdate(this));
-        menu.add(0, MENU_CHECK_UPDATE, 5, "Check for updates now");
-        menu.add(0, MENU_HELP, 6, "Help");
-        menu.add(0, MENU_INSTALL, 7, "Install for the car");
+        menu.add(0, MENU_CHECK_UPDATE, 5, R.string.check_updates);
+        menu.add(0, MENU_HELP, 6, R.string.help);
+        menu.add(0, MENU_INSTALL, 7, R.string.install_for_car);
         return true;
     }
 
@@ -196,11 +196,9 @@ public final class MainActivity extends Activity implements Shell.Listener {
             Mirror.settingsChanged();
             if (on) {
                 new AlertDialog.Builder(this)
-                        .setTitle("Pointer buttons")
-                        .setMessage("For cars with a knob where Android Auto shows no pan button (✥). "
-                                + "Android Auto's buttons on the car screen get Pointer: press it, then use the arrows "
-                                + "to move the ring and Tap to click there. Done brings the usual buttons back.")
-                        .setPositiveButton("OK", null)
+                        .setTitle(R.string.pointer_buttons)
+                        .setMessage(R.string.pointer_buttons_info)
+                        .setPositiveButton(R.string.ok, null)
                         .show();
             }
             return true;
@@ -212,46 +210,46 @@ public final class MainActivity extends Activity implements Shell.Listener {
             return true;
         }
         if (item.getItemId() == MENU_CHECK_UPDATE) {
-            android.widget.Toast.makeText(this, "Checking for updates…", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, getString(R.string.update_checking), android.widget.Toast.LENGTH_SHORT).show();
             Updater.check(this, true, r -> {
-                String m = r.error != null ? "Couldn't check for updates: " + r.error
-                        : r.version != null ? "AnyAuto " + r.version + " is ready to install"
-                        : "AnyAuto is up to date";
+                String m = r.error != null ? getString(R.string.update_failed, r.error)
+                        : r.version != null ? getString(R.string.install_ready, r.version)
+                        : getString(R.string.up_to_date);
                 android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show();
                 refresh();
             });
             return true;
         }
         if (item.getItemId() == MENU_KEYBOARD) {
-            String[] choices = {"On the car screen", "On the phone (its screen then stays on)"};
+            String[] choices = {getString(R.string.keyboard_car), getString(R.string.keyboard_phone)};
             new AlertDialog.Builder(this)
-                    .setTitle("Where the keyboard opens")
+                    .setTitle(R.string.keyboard_location)
                     .setSingleChoiceItems(choices, Prefs.keyboardOnCar(this) ? 0 : 1, (d, which) -> {
                         Prefs.setKeyboardOnCar(this, which == 0);
                         Mirror.settingsChanged();
                         d.dismiss();
                     })
-                    .setNegativeButton("Close", null)
+                    .setNegativeButton(R.string.close, null)
                     .show();
             return true;
         }
         if (item.getItemId() == MENU_NAV_SIDE) {
-            String[] choices = {"Left", "Right"};
+            String[] choices = {getString(R.string.left), getString(R.string.right)};
             new AlertDialog.Builder(this)
-                    .setTitle("Navigation bar on the car screen")
+                    .setTitle(R.string.nav_side_dialog)
                     .setSingleChoiceItems(choices, Prefs.navRight(this) ? 1 : 0, (d, which) -> {
                         Prefs.setNavRight(this, which == 1);
                         Mirror.settingsChanged();
                         d.dismiss();
                     })
-                    .setNegativeButton("Close", null)
+                    .setNegativeButton(R.string.close, null)
                     .show();
             return true;
         }
         if (item.getItemId() == MENU_RESOLUTION) {
             int[] heights = {0, 360, 480, 720, 1080, 1440};
             String[] choices = {
-                    "Car native (default)",
+                    getString(R.string.resolution_native),
                     "360p",
                     "480p",
                     "720p",
@@ -267,13 +265,13 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 }
             }
             new AlertDialog.Builder(this)
-                    .setTitle("Display resolution")
+                    .setTitle(R.string.display_resolution)
                     .setSingleChoiceItems(choices, checked, (d, which) -> {
                         Prefs.setVirtualHeight(this, heights[which]);
                         Mirror.settingsChanged();
                         d.dismiss();
                     })
-                    .setNegativeButton("Close", null)
+                    .setNegativeButton(R.string.close, null)
                     .show();
             return true;
         }
@@ -283,20 +281,16 @@ public final class MainActivity extends Activity implements Shell.Listener {
         }
         if (item.getItemId() == MENU_INSTALL) {
             new AlertDialog.Builder(this)
-                    .setTitle(installedForCar(this) ? "Installed for the car" : "Not installed for the car")
+                    .setTitle(installedForCar(this) ? R.string.installed_for_car : R.string.not_installed_for_car)
                     .setMessage(installedForCar(this)
-                            ? "AnyAuto was installed in a way Android Auto accepts. After an update, install it with UnknownAuto again."
-                            : INSTALL_BODY)
+                            ? R.string.installed_info : R.string.install_info)
                     .setPositiveButton(unknownAutoLabel(this), (d, w) -> openUnknownAuto(this))
-                    .setNegativeButton("Close", null)
+                    .setNegativeButton(R.string.close, null)
                     .show();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
-
-    private static final String INSTALL_BODY = "Android Auto only runs apps installed from Google Play. "
-            + "Reinstall AnyAuto with UnknownAuto before using it in a car. The desktop head unit works either way.";
 
     // ------------------------------------------------------------------ status cards
 
@@ -304,10 +298,10 @@ public final class MainActivity extends Activity implements Shell.Listener {
         cards.removeAllViews();
         boolean onCar = Mirror.carShowing();
         if (onCar) {
-            cards.addView(card(R.drawable.ic_car, "On the car screen",
+            cards.addView(card(R.drawable.ic_car, getString(R.string.car_active),
                     Prefs.phoneGroup(this) == 0 || Prefs.keepPhoneOn(this)
-                            ? "The car is using the display. Try is unavailable meanwhile."
-                            : "The car is using the display. The phone stays awake with its screen off. Try is unavailable meanwhile."));
+                            ? getString(R.string.preview_busy)
+                            : getString(R.string.preview_busy_dark)));
         }
         Shell.State st = Shell.state();
         // "Shizuku", or the fork the phone has instead ("Shevery")
@@ -315,60 +309,61 @@ public final class MainActivity extends Activity implements Shell.Listener {
         switch (st) {
             case READY:
                 if (Shell.rootOnOldAndroid()) {
-                    cards.addView(card(R.drawable.ic_shell, shizuku + " runs as root",
-                            "On Android 13 and older, Android won't give root the car display. In " + shizuku + ", start it with Wireless debugging instead.",
-                            Ui.filled(this, "Open " + shizuku), v -> openShizuku()));
+                    cards.addView(card(R.drawable.ic_shell, getString(R.string.manager_root, shizuku),
+                            getString(R.string.manager_root_info, shizuku),
+                            Ui.filled(this, getString(R.string.open_manager, shizuku)), v -> openShizuku()));
                     break;
                 }
-                cards.addView(slim(Ui.icon(this, R.drawable.ic_check, Ui.accent(this)), null, shizuku + " is running"));
+                cards.addView(slim(Ui.icon(this, R.drawable.ic_check, Ui.accent(this)), null,
+                        getString(R.string.manager_running, shizuku)));
                 break;
             case CONNECTING:
                 ProgressBar p = new ProgressBar(this);
                 p.setIndeterminate(true);
-                cards.addView(slim(null, p, "Connecting to " + shizuku + "…"));
+                cards.addView(slim(null, p, getString(R.string.manager_connecting, shizuku)));
                 break;
             case NO_SHIZUKU:
-                cards.addView(card(R.drawable.ic_shell, "Shizuku isn't installed",
-                        "AnyAuto needs Shizuku or a Shizuku fork. It gives the app the rights adb has, without root.",
-                        Ui.filled(this, "Get Shizuku"), v -> openStore()));
+                cards.addView(card(R.drawable.ic_shell, getString(R.string.shizuku_missing),
+                        getString(R.string.shizuku_info),
+                        Ui.filled(this, getString(R.string.shizuku_get)), v -> openStore()));
                 break;
             case NOT_RUNNING:
-                cards.addView(card(R.drawable.ic_shell, shizuku + " isn't running",
-                        "Start it in " + shizuku + ": Wireless debugging, then Start. It stops at every reboot.",
-                        Ui.filled(this, "Open " + shizuku), v -> openShizuku()));
+                cards.addView(card(R.drawable.ic_shell, getString(R.string.manager_stopped, shizuku),
+                        getString(R.string.manager_start, shizuku),
+                        Ui.filled(this, getString(R.string.open_manager, shizuku)), v -> openShizuku()));
                 break;
             case OLD_SHIZUKU:
-                cards.addView(card(R.drawable.ic_shell, "Shizuku is too old",
-                        "Update Shizuku to version 11 or newer.",
-                        Ui.filled(this, "Update Shizuku"), v -> openStore()));
+                cards.addView(card(R.drawable.ic_shell, getString(R.string.shizuku_old),
+                        getString(R.string.shizuku_min_version),
+                        Ui.filled(this, getString(R.string.shizuku_update)), v -> openStore()));
                 break;
             case NO_PERMISSION:
-                cards.addView(card(R.drawable.ic_shell, "Allow AnyAuto in " + shizuku,
-                        shizuku + " asks once. Choose Allow all the time.",
-                        Ui.filled(this, "Allow"), v -> Shell.requestPermission()));
+                cards.addView(card(R.drawable.ic_shell, getString(R.string.manager_permission, shizuku),
+                        getString(R.string.manager_permission_info, shizuku),
+                        Ui.filled(this, getString(R.string.allow)), v -> Shell.requestPermission()));
                 break;
         }
         String update = Updater.readyVersion(this);
         if (update != null) {
             boolean ua = isUnknownAutoInstalled(this);
-            View c = card(R.drawable.ic_check, "AnyAuto " + update + " is ready",
-                    ua ? "Tap Update, then Install in UnknownAuto. UnknownAuto keeps AnyAuto installed the way Android Auto accepts."
-                            : "Updates install with UnknownAuto, so Android Auto keeps accepting AnyAuto. Get UnknownAuto first.",
-                    Ui.filled(this, ua ? "Update" : "Get UnknownAuto"),
+            View c = card(R.drawable.ic_check, getString(R.string.update_ready, update),
+                    ua ? getString(R.string.update_install)
+                            : getString(R.string.update_requires_installer),
+                    Ui.filled(this, ua ? getString(R.string.update) : getString(R.string.get_unknownauto)),
                     v -> {
                         if (ua) Updater.install(this);
                         else openUnknownAuto(this);
                     });
-            Button news = Ui.textButton(this, "What's new");
+            Button news = Ui.textButton(this, getString(R.string.whats_new));
             news.setOnClickListener(v -> Updater.openReleasePage(this));
             ((LinearLayout) c.findViewWithTag("buttons")).addView(news, 0);
             cards.addView(c);
         }
         long version = versionCode();
         if (!installedForCar(this) && !Prefs.installCardHidden(this, version)) {
-            View c = card(R.drawable.ic_car, "Not installed for the car", INSTALL_BODY,
+            View c = card(R.drawable.ic_car, getString(R.string.not_installed_for_car), getString(R.string.install_info),
                     Ui.filled(this, unknownAutoLabel(this)), v -> openUnknownAuto(this));
-            Button hide = Ui.textButton(this, "Hide");
+            Button hide = Ui.textButton(this, getString(R.string.hide));
             hide.setOnClickListener(v -> {
                 Prefs.hideInstallCard(this, version);
                 refresh();
@@ -382,13 +377,9 @@ public final class MainActivity extends Activity implements Shell.Listener {
         int group = Prefs.phoneGroup(this);
         if (!onCar && group != 0 && !Prefs.keepPhoneOn(this) && !Prefs.darkNoteHidden(this)) {
             View c = card(R.drawable.ic_phone_sleep,
-                    group == 1 ? "The phone's screen goes dark in the car" : "The phone's screen may go dark in the car",
-                    (group == 1 ? "On this phone, the car screen only runs while the phone is awake. So while"
-                            : "On some phones, the car screen only runs while the phone is awake. On those, while")
-                            + " the car shows AnyAuto, the phone stays awake with its screen off. That's on purpose, "
-                            + "not a crash: the screen comes back when you leave AnyAuto in the car. "
-                            + "To keep it on, turn on ⋮ → Keep the phone's screen on.",
-                    Ui.textButton(this, "Got it"), v -> {
+                    group == 1 ? getString(R.string.dark_title) : getString(R.string.dark_possible),
+                    getString(group == 1 ? R.string.dark_info : R.string.dark_possible_info),
+                    Ui.textButton(this, getString(R.string.got_it)), v -> {
                         Prefs.hideDarkNote(this);
                         refresh();
                     });
@@ -398,7 +389,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         boolean none = chosen.isEmpty();
         section.setVisibility(none ? View.GONE : View.VISIBLE);
         sectionCount.setVisibility(none ? View.GONE : View.VISIBLE);
-        sectionCount.setText(chosen.size() == 1 ? "1 app" : chosen.size() + " apps");
+        sectionCount.setText(getResources().getQuantityString(R.plurals.car_app_count, chosen.size(), chosen.size()));
         empty.setVisibility(none ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
     }
@@ -469,11 +460,11 @@ public final class MainActivity extends Activity implements Shell.Listener {
         ImageView iv = new ImageView(this);
         iv.setImageDrawable(Ui.icon(this, R.drawable.ic_car, Ui.text2(this)));
         e.addView(iv, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        TextView t = Ui.text(this, "No apps in the car yet", 18, true, Ui.text(this));
+        TextView t = Ui.text(this, getString(R.string.no_car_apps), 18, true, Ui.text(this));
         t.setPadding(0, dp(16), 0, dp(8));
         t.setGravity(Gravity.CENTER);
         e.addView(t);
-        TextView b = Ui.text(this, "Choose the phone apps to show on the car screen.", 14, false, Ui.text2(this));
+        TextView b = Ui.text(this, getString(R.string.choose_apps_info), 14, false, Ui.text2(this));
         b.setGravity(Gravity.CENTER);
         e.addView(b);
         return e;
@@ -506,7 +497,8 @@ public final class MainActivity extends Activity implements Shell.Listener {
     }
 
     static String unknownAutoLabel(Context c) {
-        return c.getPackageManager().getLaunchIntentForPackage(UNKNOWNAUTO) != null ? "Open UnknownAuto" : "Get UnknownAuto";
+        return c.getPackageManager().getLaunchIntentForPackage(UNKNOWNAUTO) != null
+                ? c.getString(R.string.open_unknownauto) : c.getString(R.string.get_unknownauto);
     }
 
     static void openUnknownAuto(Context c) {
@@ -573,7 +565,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 r.label.setPadding(dp(16), 0, dp(8), 0);
                 row.addView(r.label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 // the whole row is the target; the button only names it
-                r.tryIt = Ui.textButton(MainActivity.this, "Try");
+                r.tryIt = Ui.textButton(MainActivity.this, getString(R.string.preview));
                 r.tryIt.setClickable(false);
                 r.tryIt.setFocusable(false);
                 row.addView(r.tryIt);

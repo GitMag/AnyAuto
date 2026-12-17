@@ -1,5 +1,6 @@
 package com.mag.anyauto.car;
 
+import android.content.Context;
 import android.graphics.Rect;
 import android.util.Log;
 
@@ -47,10 +48,12 @@ import com.mag.anyauto.R;
 final class MirrorScreen extends Screen implements SurfaceCallback, Mirror.Nav {
     private static final String TAG = "AnyAuto.car";
     private final Mirror mirror;
+    private final Context phone;
 
     MirrorScreen(CarContext c, Mirror mirror) {
         super(c);
         this.mirror = mirror;
+        phone = c.getApplicationContext();
         c.getCarService(AppManager.class).setSurfaceCallback(this);
         mirror.setNav(this);
         // the car's own Back button (knob cars, some steering wheels): the app's Back. Only while
@@ -110,10 +113,12 @@ final class MirrorScreen extends Screen implements SurfaceCallback, Mirror.Nav {
      */
     private Template pointerTemplate() {
         ActionStrip strip = new ActionStrip.Builder()
-                .addAction(new Action.Builder().setTitle("Tap").setIcon(icon(R.drawable.ic_touch))
+                .addAction(new Action.Builder().setTitle(phone.getString(R.string.tap))
+                        .setIcon(icon(R.drawable.ic_touch))
                         .setOnClickListener(mirror::pointerTap)
                         .build())
-                .addAction(new Action.Builder().setTitle("Done").setIcon(icon(R.drawable.ic_check))
+                .addAction(new Action.Builder().setTitle(phone.getString(R.string.done))
+                        .setIcon(icon(R.drawable.ic_check))
                         .setOnClickListener(() -> pointer(false))
                         .build())
                 .build();

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Common actions and settings -->
+    <string name="in_car">车机应用</string>
+    <string name="choose_apps">选择应用</string>
+    <string name="full_screen">车机全屏显示</string>
+    <string name="stretch_portrait">拉伸竖屏应用</string>
+    <string name="keep_phone_on">保持手机屏幕常亮</string>
+    <string name="keyboard">键盘</string>
+    <string name="nav_side">导航栏位置</string>
+    <string name="display_resolution">显示分辨率</string>
+    <string name="pointer_buttons_knob">指针按钮（旋钮）</string>
+    <string name="auto_update">自动检查更新</string>
+    <string name="check_updates">立即检查更新</string>
+    <string name="help">帮助</string>
+    <string name="install_for_car">车机安装说明</string>
+    <string name="pointer_buttons">指针按钮</string>
+    <string name="pointer_buttons_info">如果车机使用旋钮，但 Android Auto 没有显示平移按钮（✥），可启用此选项。选择车机工具栏中的「指针」，用方向键移动圆环，按「点击」确认。选择「完成」恢复原来的工具栏。</string>
+    <string name="ok">确定</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="up_to_date">AnyAuto 已是最新版本</string>
+    <string name="update_failed">无法检查更新。%1$s</string>
+    <string name="install_ready">AnyAuto %1$s 已可安装</string>
+    <string name="keyboard_car">车机键盘</string>
+    <string name="keyboard_phone">手机键盘（手机屏幕将保持常亮）</string>
+    <string name="left">左侧</string>
+    <string name="right">右侧</string>
+    <string name="keyboard_location">键盘位置</string>
+    <string name="close">关闭</string>
+    <string name="nav_side_dialog">车机导航栏位置</string>
+    <string name="resolution_native">车机原生分辨率（默认）</string>
+
+    <!-- Installation and status cards -->
+    <string name="installed_for_car">已按车机要求安装</string>
+    <string name="not_installed_for_car">尚未按车机要求安装</string>
+    <string name="installed_info">当前安装方式受 Android Auto 支持。更新后，请再次使用 UnknownAuto 安装。</string>
+    <string name="install_info">Android Auto 会检查应用是否来自 Google Play。在车机上使用前，请通过 UnknownAuto 重新安装 AnyAuto。桌面车机模拟器不受此限制。</string>
+    <string name="car_active">正在车机上运行</string>
+    <string name="preview_busy">车机正在使用虚拟屏幕，暂时无法预览。</string>
+    <string name="preview_busy_dark">车机正在使用虚拟屏幕，暂时无法预览。手机将保持唤醒，屏幕会变暗。</string>
+    <string name="shizuku_missing">尚未安装 Shizuku</string>
+    <string name="shizuku_info">AnyAuto 需要 Shizuku 或其衍生版本，无需 root 即可获得与 ADB 相同的权限。</string>
+    <string name="shizuku_get">获取 Shizuku</string>
+    <string name="shizuku_old">Shizuku 版本过低</string>
+    <string name="shizuku_min_version">请将 Shizuku 更新至 11 或更高版本。</string>
+    <string name="shizuku_update">更新 Shizuku</string>
+    <string name="allow">允许</string>
+    <string name="update_install">点「更新」，再在 UnknownAuto 中点「安装」，以保留 Android Auto 支持的安装方式。</string>
+    <string name="update_requires_installer">请先获取 UnknownAuto，通过它安装更新，以保留 Android Auto 支持的安装方式。</string>
+    <string name="whats_new">更新内容</string>
+    <string name="hide">隐藏</string>
+    <string name="got_it">知道了</string>
+    <string name="no_car_apps">还没有车机应用</string>
+    <string name="choose_apps_info">选择要在车机上显示的手机应用。</string>
+    <string name="manager_root">%1$s 正以 root 权限运行</string>
+    <string name="manager_root_info">在 Android 13 及更早版本上，root 无法访问车机屏幕。请通过无线调试启动 %1$s。</string>
+    <string name="open_manager">打开 %1$s</string>
+    <string name="manager_running">%1$s 正在运行</string>
+    <string name="manager_connecting">正在连接 %1$s…</string>
+    <string name="manager_stopped">%1$s 未运行</string>
+    <string name="manager_start">打开 %1$s，选择「无线调试」，然后点「启动」。每次重启后都需要重新启动。</string>
+    <string name="manager_permission">在 %1$s 中授权 AnyAuto</string>
+    <string name="manager_permission_info">%1$s 只会询问一次。请选择「始终允许」。</string>
+    <string name="update_ready">AnyAuto %1$s 已就绪</string>
+    <string name="update">更新</string>
+    <string name="get_unknownauto">获取 UnknownAuto</string>
+    <string name="dark_title">连接车机时手机屏幕会变暗</string>
+    <string name="dark_possible">连接车机时手机屏幕可能变暗</string>
+    <string name="dark_info">这台手机需要保持唤醒才能显示车机画面。使用 AnyAuto 期间，手机会在黑屏状态下保持唤醒。在车机上退出 AnyAuto 后，手机屏幕会重新亮起。如需保持亮屏，请选择 ⋮ → 保持手机屏幕常亮。</string>
+    <string name="dark_possible_info">部分手机需要保持唤醒才能显示车机画面。在这些手机上，AnyAuto 会在黑屏状态下保持唤醒。在车机上退出 AnyAuto 后，手机屏幕会重新亮起。如需保持亮屏，请选择 ⋮ → 保持手机屏幕常亮。</string>
+    <string name="open_unknownauto">打开 UnknownAuto</string>
+    <string name="preview">预览</string>
+
+    <!-- App picker and preview -->
+    <string name="done">完成</string>
+    <string name="nothing_selected">尚未选择应用</string>
+    <string name="search_apps">搜索应用</string>
+    <string name="other_apps">其他应用</string>
+    <string name="selected_count">已选择 %1$d 个应用</string>
+    <string name="picker_hint">勾选要在车机上显示的应用。</string>
+    <string name="no_match">没有与“%1$s”匹配的应用</string>
+    <string name="preview_unavailable">AnyAuto 正在车机上运行</string>
+    <string name="preview_later">退出车机上的 AnyAuto 后即可预览。</string>
+    <string name="direct_input">直接触控</string>
+    <string name="preview_card">卡片</string>
+    <string name="back">返回</string>
+
+    <!-- Android Auto -->
+    <string name="car_no_apps">尚未选择应用。\n打开手机上的 AnyAuto，勾选要在车机上显示的应用。</string>
+    <string name="app_open">已打开</string>
+    <string name="apps">应用</string>
+    <string name="tap">点击</string>
+    <string name="knob_pointer">移动圆环，按下旋钮点击。推过屏幕边缘可滚动。</string>
+    <string name="arrows_pointer">用方向键移动圆环，选择「点击」确认。在屏幕边缘继续按方向键可滚动。</string>
+    <string name="choose_field">请先点按输入框</string>
+    <string name="keyboard_min_version">键盘按钮需要 Android 11 或更高版本</string>
+    <string name="shizuku_root">Shizuku 正以 root 权限运行</string>
+    <string name="shizuku_wireless">在 Android 13 及更早版本上，请通过无线调试启动 Shizuku。</string>
+    <string name="display_failed">无法创建车机屏幕</string>
+    <string name="display_unreachable">无法连接显示服务</string>
+    <string name="screen_dark_notice">AnyAuto 运行期间会主动关闭手机屏幕，退出 AnyAuto 后屏幕将重新亮起。</string>
+    <string name="shizuku_connecting">正在连接 Shizuku…</string>
+    <string name="no_app_open">未打开应用</string>
+    <string name="open_from_apps">选择「应用」打开一个应用</string>
+    <string name="install_shizuku">请在手机上安装并启动 Shizuku。</string>
+    <string name="update_shizuku_phone">请在手机上更新 Shizuku。</string>
+    <string name="close_failed">无法关闭应用。%1$s</string>
+    <string name="keyboard_error">键盘出错。%1$s</string>
+    <string name="no_display">屏幕不可用</string>
+    <string name="open_failed">无法打开 %1$s</string>
+    <string name="retry_apps">%1$s。请从「应用」重试。</string>
+    <string name="start_manager_phone">请在手机上启动 %1$s。</string>
+    <string name="manager_denied">AnyAuto 尚未获得 %1$s 授权</string>
+    <string name="allow_phone">请在手机上打开 AnyAuto，然后点「允许」。</string>
+    <string name="missing_start">%1$s 没有可用的 startActivity 方法</string>
+    <string name="missing_tasks">%1$s 没有可用的 getTasks 方法</string>
+
+    <!-- Update errors -->
+    <string name="no_release_apk">版本 %1$s 中没有 APK 文件</string>
+    <string name="update_save_failed">无法保存更新</string>
+    <string name="update_not_apk">下载的文件不是 APK</string>
+    <string name="update_wrong_app">下载的文件属于其他应用</string>
+    <string name="update_not_newer">下载的版本不高于当前版本</string>
+    <string name="update_unsigned">下载的文件未签名</string>
+    <string name="update_wrong_key">更新包与当前安装的 AnyAuto 签名不一致</string>
+    <string name="github_response">GitHub 返回 HTTP %1$d</string>
+
+    <!-- Help -->
+    <string name="help_setup">初始设置</string>
+    <string name="help_setup_shizuku">1. 安装 Shizuku 或其衍生版本（如 Shevery）。选择「无线调试」，然后点「启动」。每次重启手机后都要重新启动该服务。</string>
+    <string name="help_setup_install">2. Android Auto 会检查应用的安装来源。连接车机前，请使用 UnknownAuto 安装 AnyAuto。桌面车机模拟器不检查安装来源。</string>
+    <string name="help_setup_choose">3. 选择要在车机上使用的应用。点「预览」即可在手机上查看应用适配车机屏幕后的效果。</string>
+    <string name="help_setup_launch">4. 在车机上打开 AnyAuto 并选择应用。屏幕左侧的导航栏从上到下依次为「返回」「应用」「键盘」「关闭」「隐藏」。如需移到右侧，请选择 ⋮ → 导航栏位置。</string>
+    <string name="help_in_car">在车机上使用应用</string>
+    <string name="help_power">许多手机的车机屏幕可以独立运行，手机照常使用或锁屏即可。如果车机屏幕会随手机一起休眠（如运行 Android 17 的 Pixel），默认情况下，手机会在黑屏状态下保持唤醒。此时按电源键仍会使手机休眠，车机画面会暂停，点按车机屏幕即可恢复。退出车机上的 AnyAuto 后，手机会恢复原来的状态。</string>
+    <string name="help_keep_phone_on">如需同时使用手机，请开启 ⋮ → 保持手机屏幕常亮。</string>
+    <string name="help_screen_flicker">如果 AnyAuto 关闭手机屏幕后，手机立即亮屏或进入休眠，AnyAuto 会停止关闭屏幕以避免闪烁，并为下次连接开启「保持手机屏幕常亮」。</string>
+    <string name="help_keyboard_phone">点按输入框即可打开车机键盘。「键盘」按钮可为选中的输入框打开或关闭键盘。要在手机上输入，请选择 ⋮ → 键盘 → 手机键盘。此时手机屏幕会保持常亮。</string>
+    <string name="help_nav_actions">「返回」会在当前应用中返回上一级。「应用」打开应用列表。「关闭」相当于从最近任务中划掉该应用。「隐藏」让应用占满屏幕宽度。点按车机屏幕顶部的圆形导航栏按钮可重新显示导航栏。</string>
+    <string name="help_full_screen">这个圆形按钮由 Android Auto 提供，悬浮在应用上方，一段时间后自动隐藏。点按屏幕可再次显示。与媒体卡片分屏时，应用也会占用按钮下方的区域。如果按钮挡住了应用内容，请关闭 ⋮ → 车机全屏显示。</string>
+    <string name="help_resolution">小尺寸车机上视频模糊时，可在 ⋮ → 显示分辨率 中选择 720p 或 1080p。应用按所选分辨率绘制，AnyAuto 再将画面缩放到车机尺寸。这样 YouTube 等视频应用可能会选择更高清的画质，按钮和文字大小保持不变。较高分辨率会增加手机负载。默认使用车机原生分辨率。</string>
+    <string name="help_stretch">高德地图、哔哩哔哩等仅支持竖屏的应用会拉伸至填满车机屏幕。如果显示异常，可关闭 ⋮ → 拉伸竖屏应用，让应用以竖屏比例居中显示。</string>
+    <string name="help_stretch_restart">在 Android 15 上，此设置对每个应用单独生效，需要重启相应应用。如果已经打开的应用仍然居中竖屏，或关闭设置后仍然拉伸，请在车机上点「关闭」，再重新打开应用。</string>
+    <string name="help_portrait">仅支持竖屏的应用会在车机屏幕中央竖向显示。Android 15 及以上可将画面拉伸至全屏。</string>
+    <string name="help_knob">非触屏车机</string>
+    <string name="help_pointer">使用旋钮或触摸板时，选中 Android Auto 右下角的平移按钮（✥）并按下，屏幕上会出现圆环。拨动旋钮移动圆环，连续快速拨动可加速。按下旋钮即可点击圆环所在位置。下次点击前，请再次按下平移按钮。</string>
+    <string name="help_pointer_scroll">将圆环推过屏幕顶部或底部即可滚动。把圆环推入导航栏可选中按钮，上下拨动可在按钮间移动。车机返回键相当于应用的返回键。使用过指针后，Android Auto 工具栏也会显示「应用」按钮。</string>
+    <string name="help_pointer_idle">旋钮闲置 10 秒后，Android Auto 会隐藏工具栏，圆环也会消失。此时按一次平移按钮不会触发点击，再按一次即可恢复圆环。</string>
+    <string name="help_pointer_buttons">找不到平移按钮？部分无线适配器会将车机报告为触屏设备。请开启 ⋮ → 指针按钮（旋钮）。向上拨动旋钮，在 Android Auto 工具栏中选择「指针」。工具栏会显示「点击」「完成」和四个方向键。用方向键移动圆环，连续快速按可加速，按「点击」确认。到达边缘后继续按方向键可滚动。选择「完成」可恢复原来的工具栏。旋钮闲置 10 秒后，焦点会回到「点击」。</string>
+    <string name="help_updates">更新</string>
+    <string name="help_check_updates">打开 AnyAuto 时，应用会在 GitHub 上检查新版本。更新就绪后，在主页点「更新」，再到 UnknownAuto 点「安装」，以保留 Android Auto 支持的安装方式。更新检查不会在后台运行。可在 ⋮ → 自动检查更新 中关闭此功能。</string>
+    <string name="help_limits">使用限制</string>
+    <string name="help_protected">启用窗口保护的应用或页面（如银行应用、受 DRM 保护的视频和无痕标签页）会显示黑屏。</string>
+    <string name="help_lock">车机上运行的应用不受手机锁屏限制。</string>
+    <string name="help_one_display">只有一个车机虚拟屏幕。车机正在显示 AnyAuto 时，手机上无法预览。</string>
+
+    <plurals name="car_app_count">
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
+</resources>

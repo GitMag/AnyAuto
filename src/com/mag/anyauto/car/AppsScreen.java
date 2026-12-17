@@ -1,6 +1,7 @@
 package com.mag.anyauto.car;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.pm.PackageManager;
 
 import androidx.annotation.NonNull;
@@ -21,6 +22,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.mag.anyauto.Apps;
 import com.mag.anyauto.Mirror;
 import com.mag.anyauto.Prefs;
+import com.mag.anyauto.R;
 
 import java.util.List;
 
@@ -57,11 +59,11 @@ final class AppsScreen extends Screen {
     @Override
     public Template onGetTemplate() {
         CarContext c = getCarContext();
-        List<Apps.App> apps = Apps.chosen(c);
+        Context phone = c.getApplicationContext();
+        List<Apps.App> apps = Apps.chosen(phone);
         if (apps.isEmpty()) {
-            return new MessageTemplate.Builder(
-                    "No apps chosen yet.\nOpen AnyAuto on the phone and tick the apps for the car.")
-                    .setTitle("AnyAuto")
+            return new MessageTemplate.Builder(phone.getString(R.string.car_no_apps))
+                    .setTitle(phone.getString(R.string.app_name))
                     .setHeaderAction(Action.APP_ICON)
                     .setIcon(CarIcon.APP_ICON)
                     .build();
@@ -82,11 +84,11 @@ final class AppsScreen extends Screen {
                         mirror.open(a.component);
                         getScreenManager().pop();
                     });
-            if (a.component.equals(open)) item.setText("Open");
+            if (a.component.equals(open)) item.setText(phone.getString(R.string.app_open));
             list.addItem(item.build());
         }
         return new GridTemplate.Builder()
-                .setTitle("Apps")
+                .setTitle(phone.getString(R.string.apps))
                 .setHeaderAction(open != null ? Action.BACK : Action.APP_ICON)
                 .setSingleList(list.build())
                 .build();
