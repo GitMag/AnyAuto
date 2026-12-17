@@ -1,4 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AnyAuto</string>
+    <string name="app_name" translatable="false">AnyAuto</string>
+
+    <!-- Common actions and settings -->
+    <string name="in_car">In the car</string>
+    <string name="choose_apps">Choose apps</string>
+    <string name="full_screen">Full screen in the car</string>
+    <string name="stretch_portrait">Stretch portrait apps</string>
+    <string name="keep_phone_on">Keep the phone\'s screen on</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="nav_side">Navigation bar side</string>
+    <string name="display_resolution">Display resolution</string>
+    <string name="pointer_buttons_knob">Pointer buttons (knob)</string>
+    <string name="auto_update">Check for updates automatically</string>
+    <string name="check_updates">Check for updates now</string>
+    <string name="help">Help</string>
+    <string name="install_for_car">Install for the car</string>
+    <string name="pointer_buttons">Pointer buttons</string>
+    <string name="pointer_buttons_info">Use this option if your car has a knob but Android Auto shows no pan button (✥). Select Pointer on the car toolbar, use the arrows to move the ring and select Tap to click. Done restores the usual buttons.</string>
+    <string name="ok">OK</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="up_to_date">AnyAuto is up to date</string>
+    <string name="update_failed">Couldn’t check for updates. %1$s</string>
+    <string name="install_ready">AnyAuto %1$s is ready to install</string>
+    <string name="keyboard_car">On the car screen</string>
+    <string name="keyboard_phone">On the phone (its screen then stays on)</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="keyboard_location">Where the keyboard opens</string>
+    <string name="close">Close</string>
+    <string name="nav_side_dialog">Navigation bar on the car screen</string>
+    <string name="resolution_native">Car native (default)</string>
+
+    <!-- Installation and status cards -->
+    <string name="installed_for_car">Installed for the car</string>
+    <string name="not_installed_for_car">Not installed for the car</string>
+    <string name="installed_info">AnyAuto was installed in a way Android Auto accepts. After an update, install it with UnknownAuto again.</string>
+    <string name="install_info">Android Auto checks whether apps were installed from Google Play. Reinstall AnyAuto with UnknownAuto before using it in a car. The desktop head unit works either way.</string>
+    <string name="car_active">On the car screen</string>
+    <string name="preview_busy">The car is using the display. Try is unavailable meanwhile.</string>
+    <string name="preview_busy_dark">The car is using the display. The phone stays awake with its screen off. Try is unavailable meanwhile.</string>
+    <string name="shizuku_missing">Shizuku isn\'t installed</string>
+    <string name="shizuku_info">AnyAuto needs Shizuku or a Shizuku fork. It gives the app the rights adb has, without root.</string>
+    <string name="shizuku_get">Get Shizuku</string>
+    <string name="shizuku_old">Shizuku is too old</string>
+    <string name="shizuku_min_version">Update Shizuku to version 11 or newer.</string>
+    <string name="shizuku_update">Update Shizuku</string>
+    <string name="allow">Allow</string>
+    <string name="update_install">Tap Update, then Install in UnknownAuto. UnknownAuto keeps AnyAuto installed the way Android Auto accepts.</string>
+    <string name="update_requires_installer">Updates install with UnknownAuto, so Android Auto keeps accepting AnyAuto. Get UnknownAuto first.</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="hide">Hide</string>
+    <string name="got_it">Got it</string>
+    <string name="no_car_apps">No apps in the car yet</string>
+    <string name="choose_apps_info">Choose the phone apps to show on the car screen.</string>
+    <string name="manager_root">%1$s runs as root</string>
+    <string name="manager_root_info">On Android 13 and earlier, root cannot access the car display. Start %1$s using Wireless debugging.</string>
+    <string name="open_manager">Open %1$s</string>
+    <string name="manager_running">%1$s is running</string>
+    <string name="manager_connecting">Connecting to %1$s…</string>
+    <string name="manager_stopped">%1$s isn’t running</string>
+    <string name="manager_start">Open %1$s, select Wireless debugging, then tap Start. Repeat after each reboot.</string>
+    <string name="manager_permission">Allow AnyAuto in %1$s</string>
+    <string name="manager_permission_info">When %1$s asks for permission, choose Allow all the time.</string>
+    <string name="update_ready">AnyAuto %1$s is ready</string>
+    <string name="update">Update</string>
+    <string name="get_unknownauto">Get UnknownAuto</string>
+    <string name="dark_title">The phone\'s screen goes dark in the car</string>
+    <string name="dark_possible">The phone\'s screen may go dark in the car</string>
+    <string name="dark_info">On this phone, the car display needs the phone to stay awake. AnyAuto keeps it awake with the screen off. The screen comes back on when you leave AnyAuto on the car display. To keep it on, choose ⋮ → Keep the phone’s screen on.</string>
+    <string name="dark_possible_info">On some phones, the car display needs the phone to stay awake. AnyAuto keeps these phones awake with the screen off. The screen comes back on when you leave AnyAuto on the car display. To keep it on, choose ⋮ → Keep the phone’s screen on.</string>
+    <string name="open_unknownauto">Open UnknownAuto</string>
+    <string name="preview">Try</string>
+
+    <!-- App picker and preview -->
+    <string name="done">Done</string>
+    <string name="nothing_selected">Nothing chosen yet</string>
+    <string name="search_apps">Search apps</string>
+    <string name="other_apps">Other apps</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="picker_hint">Tick the apps to show in the car.</string>
+    <string name="no_match">No apps match “%1$s”</string>
+    <string name="preview_unavailable">AnyAuto is on the car screen</string>
+    <string name="preview_later">Exit AnyAuto on the car screen to use Try.</string>
+    <string name="direct_input">Direct</string>
+    <string name="preview_card">Card</string>
+    <string name="back">Back</string>
+
+    <!-- Android Auto -->
+    <string name="car_no_apps">No apps chosen yet.\nOpen AnyAuto on the phone and tick the apps for the car.</string>
+    <string name="app_open">Open</string>
+    <string name="apps">Apps</string>
+    <string name="tap">Tap</string>
+    <string name="knob_pointer">Move the ring, then press to click there. Push past an edge to scroll.</string>
+    <string name="arrows_pointer">Use the arrows to move the ring, then Tap. An arrow at the edge scrolls.</string>
+    <string name="choose_field">Tap a text field first</string>
+    <string name="keyboard_min_version">The Keyboard button needs Android 11 or newer.</string>
+    <string name="shizuku_root">Shizuku runs as root</string>
+    <string name="shizuku_wireless">On Android 13 and older, start Shizuku with Wireless debugging instead.</string>
+    <string name="display_failed">Can\'t make the car display</string>
+    <string name="display_unreachable">Can\'t reach the display service</string>
+    <string name="screen_dark_notice">Your phone\'s screen is off on purpose while AnyAuto runs. It comes back when you leave AnyAuto.</string>
+    <string name="shizuku_connecting">Connecting to Shizuku…</string>
+    <string name="no_app_open">No app open</string>
+    <string name="open_from_apps">Choose Apps to open one</string>
+    <string name="install_shizuku">Install Shizuku on the phone, then start it.</string>
+    <string name="update_shizuku_phone">Update Shizuku on the phone.</string>
+    <string name="close_failed">Couldn’t close the app. %1$s</string>
+    <string name="keyboard_error">Keyboard error. %1$s</string>
+    <string name="no_display">No display available</string>
+    <string name="open_failed">Can’t open %1$s</string>
+    <string name="retry_apps">%1$s. Try again from Apps.</string>
+    <string name="start_manager_phone">Start %1$s on your phone.</string>
+    <string name="manager_denied">AnyAuto doesn’t have permission in %1$s</string>
+    <string name="allow_phone">Open AnyAuto on your phone and tap Allow.</string>
+    <string name="missing_start">No compatible startActivity method on %1$s</string>
+    <string name="missing_tasks">No compatible getTasks method on %1$s</string>
+
+    <!-- Update errors -->
+    <string name="no_release_apk">No APK in release %1$s</string>
+    <string name="update_save_failed">could not save the update</string>
+    <string name="update_not_apk">the download is not an APK</string>
+    <string name="update_wrong_app">the download is another app</string>
+    <string name="update_not_newer">the download is not newer</string>
+    <string name="update_unsigned">the download is not signed</string>
+    <string name="update_wrong_key">the update is signed with another key than this copy of AnyAuto</string>
+    <string name="github_response">GitHub returned HTTP %1$d</string>
+
+    <!-- Help -->
+    <string name="help_setup">Set up</string>
+    <string name="help_setup_shizuku">1. Install Shizuku, or a Shizuku fork such as Shevery, and start it (Wireless debugging, then Start). It has to be started again after every reboot.</string>
+    <string name="help_setup_install">2. For a car, install AnyAuto with UnknownAuto: Android Auto only runs apps installed from Google Play. The desktop head unit doesn\'t check.</string>
+    <string name="help_setup_choose">3. Choose the apps for the car. Try shows an app at car size on this phone.</string>
+    <string name="help_setup_launch">4. In the car, open AnyAuto and pick an app. AnyAuto\'s navigation bar runs down the left of the car screen: Back, Apps, Keyboard, Close and Hide. To have it on the right, choose ⋮ → Navigation bar side.</string>
+    <string name="help_in_car">While an app is on the car screen</string>
+    <string name="help_power">On many phones the car screen runs on its own and the phone is left alone: lock it or use it as usual. Where the car screen would sleep with the phone (Android 17 on a Pixel, for example), the phone stays awake with its screen off. The power button still puts it to sleep; the car screen then pauses until you tap it. When Android Auto stops showing AnyAuto, the phone goes back to how it was.</string>
+    <string name="help_keep_phone_on">To use the phone at the same time, turn on ⋮ → Keep the phone\'s screen on.</string>
+    <string name="help_screen_flicker">If your phone turns its screen straight back on, or goes to sleep, when AnyAuto turns it off, AnyAuto stops doing that so the screen doesn\'t flicker, and turns on Keep the phone\'s screen on for later drives.</string>
+    <string name="help_keyboard_phone">Tap a text field and the keyboard opens on the car screen. The Keyboard button opens it for the selected text field, or closes it. To type on the phone instead, choose ⋮ → Keyboard → On the phone; the phone\'s screen then stays on.</string>
+    <string name="help_nav_actions">Back is the app\'s own Back. Apps goes to the apps grid. Close closes the app, like swiping it away in Recents. Hide gives the app the whole width; Android Auto\'s round bar button at the top of the car screen brings the bar back.</string>
+    <string name="help_full_screen">That bar button is Android Auto\'s own: it floats over the app until it hides, and a tap on the screen shows it again. Beside a media card (Android Auto\'s split screen) the app also fills the band under that button. To keep it out of the app\'s way, turn off ⋮ → Full screen in the car.</string>
+    <string name="help_resolution">Video blurry on a small car screen? Choose ⋮ → Display resolution, such as 720p or 1080p. Apps then draw at that size and AnyAuto scales the picture down to the car screen, so YouTube and other video apps pick a sharper quality. Buttons and text stay the same size. Higher resolutions make the phone work harder. Car native, the default, draws at the car screen\'s own size.</string>
+    <string name="help_stretch">Apps made only for portrait, such as Amap or Bilibili, are stretched to fill the car screen. If one looks wrong that way, turn off ⋮ → Stretch portrait apps: they then stand upright in a column in the middle.</string>
+    <string name="help_stretch_restart">On Android 15 this is set app by app and counts from the app\'s next start: if an app that was already open still stands in a column, or stays stretched after you turn the setting off, tap Close on the car screen and open it again.</string>
+    <string name="help_portrait">Apps made only for portrait stand upright in a column in the middle of the car screen. Android 15 and newer can stretch them to fill it.</string>
+    <string name="help_knob">Cars without a touch screen</string>
+    <string name="help_pointer">With a rotary knob or a touchpad, select Android Auto\'s pan button (✥) at the bottom right and press: a ring, AnyAuto\'s pointer, appears. Push the knob to move it; quick pushes go further. Press the knob to click where the ring is, and press the pan button again for the next click.</string>
+    <string name="help_pointer_scroll">Push past the top or bottom edge to scroll. Push the ring into the navigation bar and it lands on a button; up and down go from button to button. The car\'s Back button is the app\'s Back, and once you have used the pointer, Android Auto\'s buttons include Apps too.</string>
+    <string name="help_pointer_idle">After 10 seconds without the knob, Android Auto hides its buttons and the ring goes away. The next press of the pan button then clicks nothing; press it again to bring the ring back.</string>
+    <string name="help_pointer_buttons">No pan button? Some wireless adapters tell Android Auto that the car has a touch screen. Turn on ⋮ → Pointer buttons (knob): Android Auto\'s buttons get Pointer (push the knob up to reach them), which turns them into Tap, Done and four arrows. Press an arrow to move the ring (quick presses go further), then Tap to click there. An arrow at the edge scrolls, and Done brings the usual buttons back. After 10 seconds without the knob, the focus goes back to Tap.</string>
+    <string name="help_updates">Updates</string>
+    <string name="help_check_updates">When you open AnyAuto, it looks for a new version on GitHub. When one is ready, tap Update on the Home screen, then Install in UnknownAuto, so Android Auto keeps accepting AnyAuto. Nothing runs in the background. Turn it off with ⋮ → Check for updates automatically.</string>
+    <string name="help_limits">Limits</string>
+    <string name="help_protected">Apps that protect their windows (banking, DRM video, incognito tabs) show black.</string>
+    <string name="help_lock">Apps on the car screen skip the phone\'s lock.</string>
+    <string name="help_one_display">There is one car display, so Try is unavailable while AnyAuto is on the car screen.</string>
+
+    <plurals name="car_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 </resources>

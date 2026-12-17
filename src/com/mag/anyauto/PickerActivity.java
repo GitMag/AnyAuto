@@ -45,7 +45,7 @@ public final class PickerActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Choose apps");
+        setTitle(getString(R.string.choose_apps));
         ActionBar ab = getActionBar();
         if (ab != null) ab.setDisplayHomeAsUpEnabled(true);
         chosenAtOpen = Prefs.carApps(this);
@@ -75,7 +75,7 @@ public final class PickerActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        Button done = Ui.filled(this, "Done");
+        Button done = Ui.filled(this, getString(R.string.done));
         done.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams donep = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         donep.setMargins(dp(16), dp(8), dp(16), dp(12));
@@ -117,7 +117,7 @@ public final class PickerActivity extends Activity {
     private void updateSubtitle() {
         int n = Prefs.carApps(this).size();
         ActionBar ab = getActionBar();
-        if (ab != null) ab.setSubtitle(n == 0 ? "Nothing chosen yet" : n + " chosen");
+        if (ab != null) ab.setSubtitle(n == 0 ? getString(R.string.nothing_selected) : getString(R.string.selected_count, n));
     }
 
     /** A pill: search icon, the field, × while there is text. */
@@ -130,7 +130,7 @@ public final class PickerActivity extends Activity {
         icon.setImageDrawable(Ui.icon(this, R.drawable.ic_search, Ui.text2(this)));
         pill.addView(icon, new LinearLayout.LayoutParams(dp(20), dp(20)));
         EditText field = new EditText(this);
-        field.setHint("Search apps");
+        field.setHint(getString(R.string.search_apps));
         field.setSingleLine(true);
         field.setBackground(null);
         field.setTextSize(16);
@@ -178,17 +178,17 @@ public final class PickerActivity extends Activity {
                 }
                 (chosenAtOpen.contains(a.component.flattenToString()) ? inCar : other).add(a);
             }
-            if (chosenAtOpen.isEmpty() && filter.isEmpty()) items.add("hint:Tick the apps to show in the car.");
+            if (chosenAtOpen.isEmpty() && filter.isEmpty()) items.add("hint:" + getString(R.string.picker_hint));
             if (!inCar.isEmpty()) {
-                items.add("In the car");
+                items.add(getString(R.string.in_car));
                 items.addAll(inCar);
             }
             if (!other.isEmpty()) {
-                items.add("Other apps");
+                items.add(getString(R.string.other_apps));
                 items.addAll(other);
             }
             boolean none = inCar.isEmpty() && other.isEmpty() && !all.isEmpty();
-            noMatch.setText("No apps match “" + filter + "”");
+            noMatch.setText(getString(R.string.no_match, filter));
             noMatch.setVisibility(none ? View.VISIBLE : View.GONE);
             notifyDataSetChanged();
         }

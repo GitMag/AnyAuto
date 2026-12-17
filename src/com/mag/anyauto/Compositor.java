@@ -87,7 +87,9 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
             R.drawable.ic_close, R.drawable.ic_chevron_left};
     // Hide points to the screen edge the bar goes to
     private static final int NAV_HIDE_RIGHT = R.drawable.ic_chevron_right;
-    private static final String[] NAV_LABELS = {"Back", "Apps", "Keyboard", "Close", "Hide"};
+    private static final int[] NAV_LABELS = {
+            R.string.back, R.string.apps, R.string.keyboard, R.string.close, R.string.hide
+    };
     private static final int NAV_BG = 0xFF16171A;
     private static final long NAV_PRESS_MS = 180;
     // the pointer: ring radius and the bitmap's size, dp
@@ -274,6 +276,14 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
             navSkip = skipTop;
             navRight = right;
             navAppOpen = appOpen;
+            renderNav();
+            draw();
+        });
+    }
+
+    // The usual nav() shortcut only checks geometry and app state, not the label language.
+    void refreshLabels() {
+        gl.post(() -> {
             renderNav();
             draw();
         });
@@ -549,7 +559,12 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
         float labelGap = 4 * s;
         Paint.FontMetrics fm = label.getFontMetrics();
         float labelH = fm.descent - fm.ascent;
-        boolean labels = slot >= glyph + labelGap + labelH + 12 * s && label.measureText("Keyboard") <= w - 4 * s;
+        boolean labels = slot >= glyph + labelGap + labelH + 12 * s;
+        String[] captions = new String[NAV_LABELS.length];
+        for (int i = 0; labels && i < captions.length; i++) {
+            captions[i] = context.getString(NAV_LABELS[i]);
+            labels = label.measureText(captions[i]) <= w - 4 * s;
+        }
 
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -578,7 +593,7 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
             d.draw(cv);
             if (labels) {
                 label.setColor(on ? 0xCCFFFFFF : 0x55FFFFFF);
-                cv.drawText(NAV_LABELS[i], w / 2f, y + glyph + labelGap - fm.ascent, label);
+                cv.drawText(captions[i], w / 2f, y + glyph + labelGap - fm.ascent, label);
             }
         }
 
