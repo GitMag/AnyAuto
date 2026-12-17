@@ -37,7 +37,7 @@ import java.util.List;
 public final class MainActivity extends Activity implements Shell.Listener {
     static final String UNKNOWNAUTO = "com.mag.unknownauto";
     static final String UNKNOWNAUTO_RELEASES = "https://github.com/GitMag/UnknownAuto/releases/latest";
-    private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_ON = 5,
+    private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_SCREEN = 5,
             MENU_AUTO_UPDATE = 6, MENU_CHECK_UPDATE = 7, MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
             MENU_RESOLUTION = 11;
 
@@ -150,8 +150,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
             menu.add(0, MENU_STRETCH, 0, "Stretch portrait apps").setCheckable(true)
                     .setChecked(Prefs.stretchPortrait(this));
         }
-        menu.add(0, MENU_PHONE_ON, 1, "Keep the phone's screen on").setCheckable(true)
-                .setChecked(Prefs.keepPhoneOn(this));
+        menu.add(0, MENU_PHONE_SCREEN, 1, R.string.phone_screen);
         menu.add(0, MENU_KEYBOARD, 2, "Keyboard");
         menu.add(0, MENU_NAV_SIDE, 3, "Navigation bar side");
         menu.add(0, MENU_RESOLUTION, 3, "Display resolution");
@@ -182,11 +181,18 @@ public final class MainActivity extends Activity implements Shell.Listener {
             Stretch.syncLater(this);
             return true;
         }
-        if (item.getItemId() == MENU_PHONE_ON) {
-            boolean on = !item.isChecked();
-            item.setChecked(on);
-            Prefs.setKeepPhoneOn(this, on);
-            Mirror.settingsChanged();
+        if (item.getItemId() == MENU_PHONE_SCREEN) {
+            String[] modes = {getString(R.string.screen_dark), getString(R.string.screen_on),
+                    getString(R.string.screen_smart)};
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.phone_screen)
+                    .setSingleChoiceItems(modes, Prefs.screenMode(this), (d, mode) -> {
+                        d.dismiss();
+                        if (mode == Prefs.screenMode(this)) return;
+                        if (mode == Prefs.SCREEN_SMART) confirmSmartScreen();
+                        else setScreenMode(mode);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null).show();
             return true;
         }
         if (item.getItemId() == MENU_POINTER) {
@@ -223,12 +229,14 @@ public final class MainActivity extends Activity implements Shell.Listener {
             return true;
         }
         if (item.getItemId() == MENU_KEYBOARD) {
-            String[] choices = {"On the car screen", "On the phone (its screen then stays on)"};
+            String[] choices = {getString(R.string.screen_keyboard_car), getString(Prefs.screenMode(this) == Prefs.SCREEN_SMART
+                    ? R.string.screen_keyboard_phone_smart : R.string.screen_keyboard_phone)};
             new AlertDialog.Builder(this)
                     .setTitle("Where the keyboard opens")
                     .setSingleChoiceItems(choices, Prefs.keyboardOnCar(this) ? 0 : 1, (d, which) -> {
                         Prefs.setKeyboardOnCar(this, which == 0);
                         Mirror.settingsChanged();
+                        refresh();
                         d.dismiss();
                     })
                     .setNegativeButton("Close", null)
@@ -298,6 +306,25 @@ public final class MainActivity extends Activity implements Shell.Listener {
     private static final String INSTALL_BODY = "Android Auto only runs apps installed from Google Play. "
             + "Reinstall AnyAuto with UnknownAuto before using it in a car. The desktop head unit works either way.";
 
+    private void confirmSmartScreen() {
+        android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.screen_smart);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            dialog.setMessage(R.string.smart_screen_lock_required)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        dialog.setMessage(R.string.smart_screen_info)
+                .setPositiveButton(R.string.enable_smart_screen, (d, w) -> setScreenMode(Prefs.SCREEN_SMART))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void setScreenMode(int mode) {
+        Prefs.setScreenMode(this, mode);
+        Mirror.settingsChanged();
+        refresh();
+    }
+
     // ------------------------------------------------------------------ status cards
 
     private void refresh() {
@@ -305,7 +332,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         boolean onCar = Mirror.carShowing();
         if (onCar) {
             cards.addView(card(R.drawable.ic_car, "On the car screen",
-                    Prefs.phoneGroup(this) == 0 || Prefs.keepPhoneOn(this)
+                    Prefs.phoneGroup(this) == 0 || !Prefs.darkenPhone(this)
                             ? "The car is using the display. Try is unavailable meanwhile."
                             : "The car is using the display. The phone stays awake with its screen off. Try is unavailable meanwhile."));
         }
@@ -380,14 +407,14 @@ public final class MainActivity extends Activity implements Shell.Listener {
 
         // before the first drives: a black phone is on purpose, not a crash
         int group = Prefs.phoneGroup(this);
-        if (!onCar && group != 0 && !Prefs.keepPhoneOn(this) && !Prefs.darkNoteHidden(this)) {
+        if (!onCar && group != 0 && Prefs.darkenPhone(this) && !Prefs.darkNoteHidden(this)) {
             View c = card(R.drawable.ic_phone_sleep,
                     group == 1 ? "The phone's screen goes dark in the car" : "The phone's screen may go dark in the car",
                     (group == 1 ? "On this phone, the car screen only runs while the phone is awake. So while"
                             : "On some phones, the car screen only runs while the phone is awake. On those, while")
                             + " the car shows AnyAuto, the phone stays awake with its screen off. That's on purpose, "
                             + "not a crash: the screen comes back when you leave AnyAuto in the car. "
-                            + "To keep it on, turn on ⋮ → Keep the phone's screen on.",
+                            + "To keep it on, choose ⋮ → Phone screen → Keep screen on.",
                     Ui.textButton(this, "Got it"), v -> {
                         Prefs.hideDarkNote(this);
                         refresh();

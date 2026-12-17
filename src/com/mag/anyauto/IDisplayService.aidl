@@ -5,6 +5,7 @@ package com.mag.anyauto;
 import android.content.ComponentName;
 import android.view.MotionEvent;
 import android.view.Surface;
+import com.mag.anyauto.IPhoneLock;
 
 interface IDisplayService {
     // Shizuku convention: destroy() must use this transaction id so unbind can stop it.
@@ -45,7 +46,7 @@ interface IDisplayService {
     // Where the keyboard opens: on the display itself (true, the car: nobody touches the dark
     // phone) or on the phone's screen (false: the preview, where a finger on the phone moves the
     // focus there and would close a keyboard on the display; or the car with the setting "On the
-    // phone", which also keeps the phone's screen on). Default true. Kept for new displays.
+    // phone", which keeps the screen on outside smart mode). Default true. Kept for new displays.
     oneway void keyboardHere(boolean here) = 10;
 
     // The keyboard button: hides an open keyboard (Back), or opens it for the focused text field
@@ -82,4 +83,7 @@ interface IDisplayService {
     // (package names). It counts only on screens that ignore apps' orientation (the car's, not
     // the phone's own), and only for activities started after it is set. Returns "ok" or the error.
     String stretchApps(in String[] put, in String[] remove) = 17;
+
+    // Select smart screen management. phoneScreenOn selects either legacy mode again.
+    oneway void smartScreen(IPhoneLock lock) = 18;
 }
