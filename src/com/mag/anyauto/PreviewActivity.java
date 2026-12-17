@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.SurfaceHolder;
@@ -138,6 +139,8 @@ public final class PreviewActivity extends Activity implements SurfaceHolder.Cal
         });
         view.setOnTouchListener((v, e) -> {
             if (blocked) return true;
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN && mirror.pointerButtons())
+                mirror.pointerButtons(false);
             if (directOn) {
                 mirror.raw(e);
                 return true;
@@ -222,6 +225,35 @@ public final class PreviewActivity extends Activity implements SurfaceHolder.Cal
         LinearLayout l = (LinearLayout) b;
         ((ImageView) l.getChildAt(0)).getDrawable().setTint(fg);
         ((TextView) l.getChildAt(1)).setTextColor(on ? fg : 0xCCFFFFFF);
+    }
+
+    /** Try the same pointer as a car's arrow buttons with a D-pad or keyboard on the phone. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        ComponentName current = mirror == null ? null : mirror.currentApp();
+        if (!blocked && !directOn && current != null
+                && Prefs.focus(this, current.getPackageName()) != FocusMode.FREE) {
+            int key = event.getKeyCode();
+            int dir = switch (key) {
+                case KeyEvent.KEYCODE_DPAD_UP -> Mirror.UP;
+                case KeyEvent.KEYCODE_DPAD_DOWN -> Mirror.DOWN;
+                case KeyEvent.KEYCODE_DPAD_LEFT -> Mirror.LEFT;
+                case KeyEvent.KEYCODE_DPAD_RIGHT -> Mirror.RIGHT;
+                default -> -1;
+            };
+            if (dir >= 0) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (!mirror.pointerButtons()) mirror.pointerButtons(true);
+                    mirror.pointerStep(dir);
+                }
+                return true;
+            }
+            if (mirror.pointerButtons() && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) mirror.pointerTap();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

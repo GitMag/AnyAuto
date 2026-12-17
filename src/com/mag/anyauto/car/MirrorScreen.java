@@ -77,6 +77,12 @@ final class MirrorScreen extends Screen implements SurfaceCallback, Mirror.Nav {
         boolean buttons = Prefs.pointerButtons(getCarContext());
         if (buttons && mirror.pointerButtons()) return pointerTemplate();
         ActionStrip.Builder strip = new ActionStrip.Builder();
+        Runnable confirm = mirror.idleConfirmation();
+        if (confirm != null) {
+            strip.addAction(new Action.Builder().setTitle(getCarContext().getString(R.string.focus_confirm))
+                    .setIcon(icon(R.drawable.ic_check))
+                    .setOnClickListener(confirm::run).build());
+        }
         if (buttons) {
             strip.addAction(new Action.Builder().setIcon(icon(R.drawable.ic_pointer))
                     .setOnClickListener(() -> pointer(true))

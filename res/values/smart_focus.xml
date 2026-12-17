@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="smart_focus_supported">false</bool>
+    <string name="smart_focus_title">AnyAuto · Smart focus</string>
+    <string name="smart_focus_description">AnyAuto uses accessibility to find controls in the app shown on its virtual display. Use the knob to move the outline and press to tap. The service checks control positions while you use the pointer. It skips password fields and does not save or send screen content.\n\nIf you enable this service and it disconnects, AnyAuto may use Shizuku to switch this service off and back on. Turn it off in Accessibility settings to stop automatic recovery.</string>
+    <string name="focus_reconnect">Smart focus is disconnected. Check the AnyAuto service in Accessibility settings and turn it off and back on if needed.</string>
+    <string name="smart_focus">Smart focus</string>
+    <string name="focus_auto">Auto</string>
+    <string name="focus_free">Free pointer</string>
+    <string name="focus_default">Default</string>
+    <string name="focus_global">Global</string>
+    <string name="focus_follow">Follow global setting (%1$s)</string>
+    <string name="focus_title">%1$s · Smart focus</string>
+    <string name="focus_disconnected">%1$s · Smart focus\nAccessibility service disconnected</string>
+    <string name="focus_setup">%1$s\n\nTo enable it, select “%2$s” in Accessibility settings. While disconnected, Auto uses the free pointer and Smart focus cannot select controls.</string>
+    <string name="focus_accessible">%1$s focus settings, %2$s</string>
+    <string name="focus_auto_info">Auto (fall back to the pointer if no controls are available)</string>
+    <string name="focus_smart_info">Smart focus (cyan outline only)</string>
+    <string name="focus_free_info">Free pointer (white ring only)</string>
+    <string name="enable_accessibility">Enable accessibility</string>
+    <string name="disable_accessibility">Disable accessibility</string>
+    <string name="open_settings">Open settings</string>
+    <string name="not_now">Not now</string>
+    <string name="focus_confirm">Confirm</string>
+    <string name="knob_focus">Nudge the knob to move the cyan outline. Press to confirm.</string>
+    <string name="arrows_focus">Use the arrows to move the cyan outline. Select Tap to confirm.</string>
+    <string name="control_changed">The control changed. Select it again.</string>
+    <string name="move_pointer">Move the pointer before confirming.</string>
+    <string name="no_control">No control to confirm. Select one again.</string>
+    <string name="screen_changed">The screen changed. Select again.</string>
+    <string name="focus_unavailable">Smart focus is disconnected. Enable the accessibility service on your phone.</string>
+    <string name="window_missing">Window not found. Reopen the app from Apps.</string>
+    <string name="focus_missing">No controls found. You can switch to Free pointer on your phone.</string>
+</resources>

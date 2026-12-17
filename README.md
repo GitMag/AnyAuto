@@ -123,6 +123,44 @@ become **Tap**, **Done** and four arrows: turn the knob to an arrow and press to
 the ring goes into AnyAuto's bar like above. **Done** brings the usual buttons back. After
 10 seconds without the knob, Android Auto puts the focus back on **Tap**.
 
+### Optional smart focus (Android 11 and newer)
+
+To move between buttons instead of aiming the ring, choose **⋮ → Smart focus** on the
+phone. Set a mode for all apps or tap **Default** beside a chosen app to override it.
+**Follow global setting** removes an override.
+
+- **Free pointer** (default) keeps the ring. Use this for continuous touchpad movement,
+  edge scrolling and the navigation bar.
+- **Smart focus** draws a cyan outline around a control. Nudge the knob or use the
+  pointer arrows to move between controls. Press the knob or choose **Tap** to select.
+- **Auto** tries smart focus first and uses the ring if the service is disconnected
+  or the app has no usable controls. A blocked window or a failed read cannot trigger
+  a fallback tap.
+
+For Smart focus or Auto, enable **AnyAuto · Smart focus** in the phone’s Accessibility
+settings. Android grants this service access to window content. AnyAuto checks control
+bounds in the selected app on its virtual display while the pointer is active. It skips
+password fields and does not store or upload screen content. You can turn the service
+off in Accessibility settings at any time.
+
+**If smart focus disconnects:** Android can still show the service as enabled after
+a crash. When you open AnyAuto, connect the car or select an app that uses focus,
+AnyAuto gives Android three seconds to reconnect. If the service is still enabled
+but disconnected, AnyAuto can use Shizuku to briefly switch its own entry off and
+back on. This applies to Android user 0 only. It requires manual setup first and
+does not run for a displayed app set to Free pointer.
+
+Recovery is limited to one attempt per minute in the running app. Android stores all
+enabled accessibility services in one list. If the list changes during recovery,
+AnyAuto skips restoring the old list. If recovery fails, check **AnyAuto · Smart
+focus** in Accessibility settings and switch it off and back on.
+
+In pan mode (✥), after 10 seconds of inactivity, use **Confirm** in the car toolbar
+within the next 20 seconds. AnyAuto rechecks the window and control bounds before
+tapping. If the outline disappears, select the control again. Turning the knob still
+operates Android Auto’s own controls. To try this while parked without a car, open
+**Try** on the phone and use the arrow keys and Enter.
+
 ## Good to know
 
 - **The phone's screen:** on many phones the car screen runs on its own, and you can use the
