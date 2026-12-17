@@ -59,6 +59,8 @@ public final class Touch {
     // a new grip's first move reaches the app in a frame of its own: the app's pinch starts with
     // the last move of that frame, so a zoom step in the same frame would be lost
     static final long PINCH_GRIP_MS = 50;
+    // a display too small for the fingers: after this many grips without any zoom, the rest is dropped
+    private static final int PINCH_DRY_GRIPS = 3;
     // a finger held still this long lifts without a fling (VelocityTracker forgets after 40 ms)
     private static final long HOLD_MS = 48;
     // the lines the pinch fingers can lie on: across, down, the two diagonals
@@ -79,6 +81,7 @@ public final class Touch {
     // when the focus is too near a corner for them, gap apart
     private float fx, fy, ox, oy, ux = 1, uy, gap;
     private double pending; // log of the zoom not yet passed on
+    private int dry;        // grips in a row that left the fingers no room to zoom
     private int dir = 1;    // the pinch's direction: 1 apart, -1 together
     private long lastScale = -PINCH_END_MS;
     private long holdUntil; // a drag finger stays still until then, then the pinch starts
@@ -128,7 +131,7 @@ public final class Touch {
     public void scroll(float dx, float dy) {
         h.post(() -> {
             // Android Auto can scroll by the focus of a pinch: the pinch already moves with it
-            if (pinching()) return;
+            if (pinchSteps()) return;
             if (mode != DRAG) startDrag(-dx, -dy);
             h.removeCallbacks(end);
             if (moveBy(-dx, -dy)) endNow();
@@ -138,7 +141,7 @@ public final class Touch {
 
     public void fling(float vx, float vy) {
         h.post(() -> {
-            if (pinching()) return; // the last finger leaving a pinch
+            if (pinchSteps()) return; // the last finger leaving a pinch
             if (mode != DRAG) startDrag(vx, vy);
             h.removeCallbacks(end);
             flingStep(gen, vx, vy, 0);
@@ -196,9 +199,14 @@ public final class Touch {
 
     // ------------------------------------------------------------------ handler thread only
 
-    /** A pinch is down, or about to be (its first moves came as a drag, now held still). */
-    private boolean pinching() {
-        return mode == PINCH || holdUntil != 0;
+    /**
+     * A pinch is down, or about to be (its first moves came as a drag, now held still), and the
+     * car still sends steps for it. Once those stop, a scroll is a new finger: it ends the pinch,
+     * even one with zoom left to pass on.
+     */
+    private boolean pinchSteps() {
+        return (mode == PINCH || holdUntil != 0)
+                && SystemClock.uptimeMillis() - lastScale < PINCH_END_MS;
     }
 
     private void startDrag(float dirX, float dirY) {
@@ -268,6 +276,7 @@ public final class Touch {
         float room = Math.min(maxGap(), room(fx + ox, fy + oy, ux, uy)), min = minGap();
         if (want >= min && want <= room) {
             gap = want;
+            dry = 0;
             emit2(MotionEvent.ACTION_MOVE);
             return;
         }
@@ -275,7 +284,12 @@ public final class Touch {
         if (want > room ? edge > gap : edge < gap) {
             step -= Math.log(edge / gap);
             gap = edge;
+            dry = 0;
             emit2(MotionEvent.ACTION_MOVE);
+        } else if (++dry >= PINCH_DRY_GRIPS) {
+            dry = 0;
+            pending = 0;
+            return;
         }
         if (step > 0) dir = 1;
         else if (step < 0) dir = -1;
@@ -286,12 +300,17 @@ public final class Touch {
 
     /**
      * Puts two fingers down around the focus: close together for a pinch that spreads, wide apart
-     * for one that closes, on the line with the most room; then moves them past the apps' span
-     * slop, so the app's pinch starts there and every step after {@link #zoomAt} zooms it.
+     * for one that closes, on the line with the most room (of those the display is long enough
+     * for); then moves them past the apps' span slop, so the app's pinch starts there and every
+     * step after {@link #zoomAt} zooms it.
      */
     private void grip() {
-        float best = -1, max = maxGap();
+        float best = -1, max = maxGap(), min = minGap();
+        // a line the display is too short for leaves the fingers no room to zoom: they would lift
+        // and grip again for ever (across always has room: minGap is at most a third of it)
+        float need = (min + Math.max(PINCH_SLOP_DP * dp, PINCH_SLOP_PART * min)) * 1.5f;
         for (float[] l : LINES) {
+            if (best >= 0 && widest(l[0], l[1]) < need) continue;
             float r = Math.min(max, room(fx, fy, l[0], l[1]));
             if (r > best * 1.1f) { // across, unless another line has clearly more room
                 best = r;
@@ -299,7 +318,7 @@ public final class Touch {
                 uy = l[1];
             }
         }
-        float min = minGap(), widest = widest(ux, uy);
+        float widest = widest(ux, uy);
         float down = dir > 0 ? min : Math.min(widest, Math.max(best, min * 1.5f));
         float pre = Math.max(PINCH_SLOP_DP * dp, PINCH_SLOP_PART * down);
         // room for the fingers to move: half as far again when spreading, down to the narrowest

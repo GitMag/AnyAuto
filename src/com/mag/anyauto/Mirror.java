@@ -7,7 +7,9 @@ import android.graphics.Rect;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
@@ -15,10 +17,12 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 
+import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * One screen that shows the virtual display: the car's surface (car/MirrorScreen) or the phone
@@ -60,6 +64,11 @@ import java.util.concurrent.TimeUnit;
  * <p>The display outlives the screen surface: without one (another app in front, the apps grid)
  * it is paused, and the app is still there when the surface comes back. {@link #release()}
  * closes the display; its tasks move back to the phone screen.
+ *
+ * <p>There is one display, and it belongs to the Mirror that got a surface last ({@link #owner}).
+ * The car can take its screen for itself (a 360 or reversing camera) and hand it back with a new
+ * surface, or even a new car session, before it says that the old one is gone: what the old one
+ * still does then must not touch the display (issue #22).
  */
 public final class Mirror implements Touch.Sink, Shell.Listener {
     private static final String TAG = "AnyAuto";
@@ -69,6 +78,14 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     // on the desktop head unit), not room for Android Auto's button (a column of 100 px, a band of
     // 88 px) or the other card (far wider); in a card, a gap this small at the top is that band
     private static final int MARGIN_DP = 32, CARD_BAND_DP = 128;
+    // a surface came while the one before was still there: a "destroyed" that doesn't say which
+    // surface it means is the old one's when it comes this soon after
+    private static final long OLD_GONE_MS = 2000;
+    // how many of the car's earlier surfaces to remember, to know them when they are reported gone
+    private static final int OLDER_IDS = 4;
+    // a surface that can't be drawn into yet (the last user still holds it) is tried again
+    private static final long ATTACH_AGAIN_MS = 500;
+    private static final int ATTACH_TRIES = 20;
     // while the car shows AnyAuto: how often to ask whether the phone refused to stay dark
     private static final long FIGHT_CHECK_MS = 10_000;
 
@@ -142,11 +159,15 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     // awake with its screen dark while AnyAuto is in use on the car screen (PhonePower)
     private final boolean car;
     private final Touch touch;
-    private final Compositor compositor;
+    private volatile Compositor compositor; // replaced when its thread is stuck (letGo)
     private final Context context;
 
     // worker thread state
     private Surface screen;           // the car's (or the preview's) surface, or null
+    private IBinder screenId;         // what tells the car's surfaces apart (surfaceId), or null
+    private final ArrayDeque<IBinder> olderIds = new ArrayDeque<>(); // the ids before it
+    private long replacedAt = -OLD_GONE_MS; // when it took the place of one not reported gone yet
+    private int attachTries;
     private int screenW, screenH, dpi;
     private final Rect stable = new Rect(), visible = new Rect();
     private Rect forced;              // the preview's simulated dashboard card
@@ -183,6 +204,15 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     private volatile ComponentName launched;
     private volatile Problem problem;
     private final Runnable applyContent = this::applyContent;
+    private final Runnable attach = this::attach;
+    private final Runnable sync = this::sync;
+    // whose display it is: the Mirror that got a surface last. Pushing to the display, taking it
+    // over and closing it exclude each other
+    private static final Object DISPLAY = new Object();
+    private static Mirror owner;
+    private static long ownerTurn; // the turn the owner got it with, guarded by DISPLAY
+    private static final AtomicLong TURNS = new AtomicLong();
+    private long turn; // when this Mirror was last given a surface, counted over all of them
     // a car Mirror has the display right now; the phone preview stays out of its way
     private static volatile Mirror carShowing;
     // the newest Mirror (the preview's when no car shows AnyAuto), for Headless's test gestures
@@ -203,16 +233,26 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
 
     /** A new or changed screen surface (size or dpi), from the main thread. */
     public void surface(Surface s, int w, int h, int d) {
+        long t = TURNS.incrementAndGet(); // now: the worker may get to it late
         io.post(() -> {
-            if (screen != s) {
-                compositor.detach();
-                drop(screen);
+            turn = t;
+            synchronized (DISPLAY) {
+                if (car || !carShowing()) claim();
             }
+            IBinder id = car ? surfaceId(s) : null;
+            if (screen != s) {
+                if (screen != null && (id == null || id != screenId)) replacedAt = SystemClock.uptimeMillis();
+                letGo();
+            }
+            if (id != screenId) older(screenId);
+            olderIds.remove(id); // the car may give an earlier one again
             screen = s;
+            screenId = id;
             screenW = w;
             screenH = h;
             dpi = d;
-            compositor.attach(s, w, h);
+            attachTries = 0;
+            attach();
             io.removeCallbacks(applyContent);
             applyContent();
             // back from the apps grid with the pointer buttons still on: the ring comes back too
@@ -247,17 +287,29 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         });
     }
 
-    /**
-     * The surface is going away. Blocks (up to a second) until the display and the compositor
-     * have let go of it, because the host may destroy it as soon as this returns.
-     */
+    /** The preview's surface is going away: {@link #surfaceGone(Surface)}. */
     public void surfaceGone() {
+        surfaceGone(null);
+    }
+
+    /**
+     * A surface is going away: the car says which, if it can. Blocks (up to a second) until the
+     * display and the compositor have let go of it, because the host may destroy it as soon as
+     * this returns. One that was already replaced by a newer surface changes nothing.
+     */
+    public void surfaceGone(Surface s) {
         touch.cancel();
         CountDownLatch done = new CountDownLatch(1);
         io.post(() -> {
-            compositor.detach();
-            drop(screen);
+            if (replaced(s)) {
+                Log.i(TAG, "an older surface is gone: the new one stays");
+                done.countDown();
+                return;
+            }
+            letGo();
             screen = null;
+            older(screenId);
+            screenId = null;
             // the template is gone, and pan mode with it: no tap at the pointer
             panning = false;
             io.removeCallbacks(pointerClick);
@@ -750,13 +802,22 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         io.post(() -> {
             touch.cancel();
             IDisplayService s = pushedTo;
-            if (s != null) {
-                try {
-                    s.close();
-                } catch (RemoteException ignore) {
-                    // the service is gone, and the display with it
+            synchronized (DISPLAY) {
+                if (owner == this) {
+                    owner = null;
+                    if (s != null) {
+                        try {
+                            s.close();
+                        } catch (RemoteException ignore) {
+                            // the service is gone, and the display with it
+                        }
+                    }
+                } else if (s != null) {
+                    Log.i(TAG, "session over: the display is another one's now and stays");
                 }
             }
+            io.removeCallbacks(attach);
+            io.removeCallbacks(sync);
             compositor.detach();
             compositor.release();
             drop(screen);
@@ -840,6 +901,78 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     private void relayout() {
         if (screenW > 0 && screenH > 0) applyContent();
         else sync();
+    }
+
+    /** Draws into the screen surface; tried again for a while when that isn't possible yet. */
+    private void attach() {
+        io.removeCallbacks(attach);
+        if (screen == null || compositor.attach(screen, screenW, screenH)) return;
+        if (++attachTries < ATTACH_TRIES) io.postDelayed(attach, ATTACH_AGAIN_MS);
+        else Log.w(TAG, "the screen surface can't be drawn into: given up");
+    }
+
+    /**
+     * Lets go of the screen surface. When the compositor is stuck in it (see
+     * {@link Compositor#detach}) a new one takes over, and the old one ends by itself once its
+     * surface is gone. The new one needs all that the old one knew, and the display its input.
+     */
+    private void letGo() {
+        io.removeCallbacks(attach);
+        if (!compositor.detach()) {
+            Log.w(TAG, "drawing is stuck in a surface nobody reads: starting afresh");
+            compositor.release();
+            compositor = new Compositor(context);
+            if (!content.isEmpty()) compositor.content(content, virtualW, virtualH, dpi);
+            compositor.nav(navBar, navSkip, navRight, launched != null);
+            updateOverlay(problem);
+            if (px >= 0) showPointer(pointerShown);
+            pushedW = -1; // the next sync gives the display the new input
+        }
+        drop(screen);
+    }
+
+    private void older(IBinder id) {
+        if (id == null) return;
+        olderIds.remove(id);
+        olderIds.addLast(id);
+        if (olderIds.size() > OLDER_IDS) olderIds.removeFirst();
+    }
+
+    /**
+     * True when the surface reported gone is not the one in use but one from before it. A surface
+     * that can't be told (none given, or an unknown id) counts as the one in use, unless that one
+     * has only just taken the place of another. Wrongly ignoring the car here would leave the
+     * display running, and the phone dark, for nobody.
+     */
+    private boolean replaced(Surface s) {
+        if (!car || screen == null) return false;
+        IBinder id = surfaceId(s);
+        if (id != null && id == screenId) return false;
+        boolean justReplaced = SystemClock.uptimeMillis() - replacedAt < OLD_GONE_MS;
+        replacedAt = -OLD_GONE_MS;
+        return id != null && olderIds.contains(id) || justReplaced;
+    }
+
+    /**
+     * The buffer queue behind a surface: the same object for every copy of one surface that the
+     * car sends (Surface itself has no public identity). Null when it can't be read; the layout is
+     * Surface.writeToParcel's: name, single-buffered flag, a marker, the queue's binder.
+     */
+    static IBinder surfaceId(Surface s) {
+        if (s == null || !s.isValid()) return null;
+        Parcel p = Parcel.obtain();
+        try {
+            s.writeToParcel(p, 0);
+            p.setDataPosition(0);
+            p.readString();
+            p.readInt();
+            p.readInt();
+            return p.readStrongBinder();
+        } catch (RuntimeException e) {
+            return null;
+        } finally {
+            p.recycle();
+        }
     }
 
     private void contentChanged() {
@@ -984,7 +1117,29 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         io.postDelayed(checkFights, FIGHT_CHECK_MS);
     }
 
+    /**
+     * The display is this Mirror's now; what it pushed before another one had it doesn't count.
+     * Not when the owner was given its surface later: this worker was held up (a stuck surface),
+     * and would take the display from the new session and close it with the old one. The car's
+     * always goes before the preview's.
+     */
+    private void claim() {
+        if (owner != null && owner != this && turn < ownerTurn && (owner.car || !car)) return;
+        ownerTurn = turn;
+        if (owner == this) return;
+        owner = this;
+        pushedTo = null;
+    }
+
+    /** Pushes what should be shown to the display, as long as the display is this Mirror's. */
     private void sync() {
+        synchronized (DISPLAY) {
+            if (owner == null && screen != null) claim();
+            if (owner == null || owner == this) push();
+        }
+    }
+
+    private void push() {
         IDisplayService s = Shell.service();
         if (s == null) {
             pushedTo = null;
@@ -1008,6 +1163,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                 setProblem(null); // no surface yet
                 return;
             }
+            if (owner != this) return; // it had the display once, and the next owner closed it
             // before the display is made: Android reads it only then. A change while the display
             // is up makes a new one, and the app moved to the phone with the old one: open it again
             Boolean stretch = Prefs.stretchPortrait(context);
@@ -1025,7 +1181,14 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
             int w = virtualW, h = virtualH, d = virtualDpi;
             if (displayId < 0 || on != pushedOn || w != pushedW || h != pushedH || d != pushedDpi) {
                 // without a screen the display gets no surface: it pauses instead of drawing for nobody
-                displayId = s.show(on ? compositor.input() : null, w, h, d);
+                Surface input = on ? compositor.input() : null;
+                if (on && input == null) {
+                    Log.w(TAG, "drawing is still starting up: trying again");
+                    io.removeCallbacks(sync);
+                    io.postDelayed(sync, ATTACH_AGAIN_MS);
+                    return;
+                }
+                displayId = s.show(input, w, h, d);
                 pushedOn = on;
                 pushedW = w;
                 pushedH = h;
