@@ -25,7 +25,10 @@ import java.lang.reflect.Method;
  * "turn screen off"), and powered off again whenever the system turns it back on (dimming,
  * brightness changes).
  *
- * <p>The power button still wins: it puts the phone to sleep and the car screen pauses. The
+ * <p>In optional smart mode, {@link SmartScreen} only requests a wake and panel blanking
+ * after a secure lock. Unlocking hands the phone back to Android, including its keyboard.
+ *
+ * <p>In the default mode the power button still wins: it puts the phone to sleep and the car screen pauses. The
  * next tap on the car screen wakes the phone, dark again (the car side calls {@link #keep} with
  * true on every touch-down; touches of the phone preview must not). When the car no longer shows
  * AnyAuto the phone goes back to how it was: back to sleep if we woke it, otherwise its screen
@@ -64,7 +67,7 @@ final class PhonePower {
     private PowerManager.WakeLock held;
     private boolean wanted; // the car shows AnyAuto
     private volatile boolean armed; // we hold the phone awake (and dark) right now
-    private volatile boolean dark;  // false: the keyboard is on the phone, so its screen stays on
+    private volatile boolean dark;  // legacy mode only
     private boolean wokeIt; // the phone was asleep when we armed
     private volatile boolean fights; // the phone would not stay dark: its screen stays on now
     private final long[] blanks = new long[FIGHT_BLANKS]; // when we last darkened it (ring)
@@ -73,6 +76,9 @@ final class PhonePower {
     private long settleUntil; // darkenings before this are not counted (the phone is still waking)
     private Object idm;
     private Method requestDisplayPower;
+    private IPhoneLock lockState;
+    private volatile SmartScreen smart;
+    private boolean panelOverridden;
 
     PhonePower(Context shell, DisplayManager dm, boolean dark) {
         this.dark = dark;
@@ -99,7 +105,11 @@ final class PhonePower {
 
             @Override
             public void onDisplayChanged(int id) {
-                if (id == Display.DEFAULT_DISPLAY && armed) blank();
+                if (id != Display.DEFAULT_DISPLAY) return;
+                if (smart != null) {
+                    h.removeCallbacks(smartTick);
+                    h.post(smartTick);
+                } else if (armed) blank();
             }
         }, h);
     }
@@ -113,7 +123,15 @@ final class PhonePower {
             h.removeCallbacks(releaseLater);
             if (on) {
                 wanted = true;
-                arm();
+                if (lockState == null) arm();
+                else if (smart == null) {
+                    smart = new SmartScreen();
+                    updateSmart();
+                }
+            } else if (smart != null) {
+                // Don't wake a sleeping phone after the car has gone away.
+                wanted = false;
+                endSmart(true);
             } else if (wanted) {
                 h.postDelayed(releaseLater, GRACE_MS);
             }
@@ -125,6 +143,8 @@ final class PhonePower {
         h.post(() -> {
             h.removeCallbacks(releaseLater);
             wanted = false;
+            endSmart(true);
+            lockState = null;
             disarm();
         });
     }
@@ -137,13 +157,25 @@ final class PhonePower {
     }
 
     /**
-     * Dark (true, default) or with the phone's screen on (false: the keyboard setting "On the
-     * phone"). Once we have powered the panel off, Android does not show a keyboard on it again
-     * even after it is lit (its insets control never arrives; Android 17 emulator), so in that
-     * mode the panel is never powered off at all.
+     * Legacy phone-keyboard sessions keep the panel lit for compatibility. A lock callback
+     * selects smart mode, which restores normal display control when the user unlocks.
      */
-    void setDark(boolean on) {
+    void setMode(boolean on, IPhoneLock state) {
         h.post(() -> {
+            if (state != lockState) {
+                endSmart(false);
+                lockState = state;
+                if (state != null) {
+                    // Transfer control without putting a phone in active use to sleep.
+                    h.removeCallbacks(watch);
+                    h.removeCallbacks(checkRestored);
+                    if (armed) {
+                        armed = false;
+                        releaseLock();
+                        setPhonePower(Display.STATE_UNKNOWN);
+                    }
+                }
+            }
             if (dark == on) return;
             dark = on;
             if (!armed) return;
@@ -157,12 +189,71 @@ final class PhonePower {
         });
     }
 
+    private final Runnable smartTick = this::updateSmart;
+
+    private void updateSmart() {
+        h.removeCallbacks(smartTick);
+        if (smart == null) return;
+        try {
+            Display phone = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (phone == null) throw new IllegalStateException("no phone display");
+            SmartScreen.Action action = smart.step(SystemClock.elapsedRealtime(),
+                    lockState.securelyLocked(), pm.isInteractive(), phone.getState() == Display.STATE_OFF);
+            switch (action) {
+                case WAKE:
+                    brightLock.acquire();
+                    held = brightLock;
+                    break;
+                case BLANK:
+                    panelOverridden = true;
+                    setPhonePower(Display.STATE_OFF);
+                    break;
+                case SHOW:
+                    restorePanel();
+                    break;
+                case RELEASE:
+                    restorePanel();
+                    releaseLock();
+                    break;
+                default:
+                    break;
+            }
+            if (action != SmartScreen.Action.NONE) Log.i(TAG, "smart screen " + action);
+            h.postDelayed(smartTick, 250);
+        } catch (Exception e) {
+            Log.w(TAG, "smart screen unavailable, returning control to Android", e);
+            endSmart(false);
+        }
+    }
+
+    private void restorePanel() {
+        if (!panelOverridden) return;
+        panelOverridden = false;
+        setPhonePower(Display.STATE_UNKNOWN);
+    }
+
+    private void endSmart(boolean leavingCar) {
+        if (smart == null) return;
+        h.removeCallbacks(smartTick);
+        smart = null;
+        if (leavingCar && panelOverridden && pm.isInteractive()) {
+            try {
+                if (lockState.securelyLocked()) goToSleep();
+            } catch (Exception e) {
+                Log.w(TAG, "lock state unavailable on disconnect", e);
+            }
+        }
+        restorePanel();
+        releaseLock();
+    }
+
     /** True once the flicker guard found that this phone does not stay dark. */
     boolean fights() {
         return fights;
     }
 
     String describe() {
+        if (smart != null) return "smart screen";
         return wanted ? (armed ? (fights ? "phone kept awake, screen on (it would not stay off)"
                 : dark ? "phone kept awake, screen off" : "phone kept awake, screen on")
                 : "phone asleep, car screen paused") : "phone untouched";

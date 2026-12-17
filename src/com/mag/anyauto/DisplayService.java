@@ -89,8 +89,9 @@ public final class DisplayService extends IDisplayService.Stub {
     private volatile PhonePower phone;
     // the car's (and the headless car's) default; the preview asks for the phone's screen
     private boolean keyboardHere = true;
-    // the setting "Keep the phone's screen on"
+    // The phone screen setting. Smart mode uses a lock callback from the phone app.
     private boolean keepPhoneOn;
+    private IPhoneLock smartLock;
     // the car shows AnyAuto (keepRunning)
     private boolean carOn;
     // the display has a display group of its own, so it keeps running while the phone sleeps
@@ -307,7 +308,7 @@ public final class DisplayService extends IDisplayService.Stub {
         if (keyboardHere == here) return;
         keyboardHere = here;
         if (display != null) applyKeyboard();
-        // a keyboard on the phone needs the phone's screen on
+        // Smart mode can restore the panel for typing. Legacy modes keep it lit.
         applyPhoneMode();
     }
 
@@ -319,8 +320,16 @@ public final class DisplayService extends IDisplayService.Stub {
 
     @Override
     public synchronized void phoneScreenOn(boolean on) {
-        if (keepPhoneOn == on) return;
+        if (keepPhoneOn == on && smartLock == null) return;
+        smartLock = null;
         keepPhoneOn = on;
+        applyPhoneMode();
+    }
+
+    @Override
+    public synchronized void smartScreen(IPhoneLock lock) {
+        smartLock = lock;
+        keepPhoneOn = false;
         applyPhoneMode();
     }
 
@@ -582,21 +591,22 @@ public final class DisplayService extends IDisplayService.Stub {
      *     alone keeps that one awake;</li>
      * <li>it shares the phone's group (Android 17 builds with desktop mode): the phone must stay
      *     awake, so {@link PhonePower} keeps it awake with its screen dark;</li>
-     * <li>"Keep the phone's screen on", or the keyboard on the phone: the phone stays awake with
-     *     its screen on, in both cases.</li>
+     * <li>The phone keyboard keeps the panel lit only in legacy modes. Smart mode always
+     *     follows secure lock state, independently of the keyboard's display.</li>
      * </ul>
      */
     private synchronized void applyPhoneMode() {
         try {
-            boolean lit = keepPhoneOn || !keyboardHere;
-            if (ownGroup && !lit) {
+            SmartScreen.Policy policy = SmartScreen.policy(ownGroup, keepPhoneOn, keyboardHere, smartLock != null);
+            if (policy == SmartScreen.Policy.INDEPENDENT) {
                 if (phone != null) phone.releaseNow();
             } else {
+                boolean dark = policy != SmartScreen.Policy.LIT;
                 if (phone == null) {
                     if (!carOn) return;
-                    phone = new PhonePower(context, dm(), !lit);
+                    phone = new PhonePower(context, dm(), dark);
                 }
-                phone.setDark(!lit);
+                phone.setMode(dark, policy == SmartScreen.Policy.SMART ? smartLock : null);
                 phone.keep(carOn);
             }
             carLock(carOn && ownGroup);
@@ -785,6 +795,8 @@ public final class DisplayService extends IDisplayService.Stub {
 
     @Override
     public synchronized void close() {
+        carOn = false;
+        smartLock = null;
         if (phone != null) phone.releaseNow();
         dropCarLock();
         if (display != null) {

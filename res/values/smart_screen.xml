@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_screen">Phone screen</string>
+    <string name="screen_dark">Default (screen off when needed)</string>
+    <string name="screen_on">Keep screen on</string>
+    <string name="screen_smart">Smart mode (experimental)</string>
+    <string name="enable_smart_screen">Enable</string>
+    <string name="smart_screen_lock_required">Set up a secure screen lock on your phone before enabling smart mode.</string>
+    <string name="smart_screen_info">Use your phone as usual while it’s unlocked. When you lock it, AnyAuto tries to keep the car display running with the phone screen off. The phone may light up briefly and the car display may pause.\n\nTo unlock a dark phone, press the power button once and wait for the lock screen. To use the phone keyboard while parked, unlock the phone before selecting a text field on the car screen.</string>
+    <string name="screen_keyboard_car">On the car screen</string>
+    <string name="screen_keyboard_phone">On the phone (its screen then stays on)</string>
+    <string name="screen_keyboard_phone_smart">On the phone (unlock before typing)</string>
+    <string name="help_screen_modes">Under ⋮ → Phone screen, choose Keep screen on to leave the phone lit. If the phone keeps lighting up or falling asleep when AnyAuto turns the screen off in default mode, AnyAuto switches to Keep screen on to prevent flicker. Smart mode requires a secure screen lock. It leaves the unlocked phone alone and tries to keep the car display running after you lock the phone. To unlock, press the power button once and wait for the lock screen.</string>
+    <string name="help_keyboard_location">Tap a text field to open the keyboard. The Keyboard button opens or closes it for the selected field. To type on the phone while parked, choose ⋮ → Keyboard → On the phone. In smart mode, unlock the phone before selecting the field. In other modes, the phone screen stays on when you choose the phone keyboard.</string>
+</resources>

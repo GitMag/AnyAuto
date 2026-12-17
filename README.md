@@ -97,7 +97,7 @@ other video apps pick a sharper quality. Buttons and text stay the same size. Hi
 make the phone work harder. **Car native**, the default, draws at the car screen's own size.
 
 Settings in ⋮: the bar on the left or right, full screen, stretching portrait apps, the display
-resolution, the keyboard on the car screen or the phone, keeping the phone's screen on, and
+resolution, the keyboard on the car screen or the phone, phone screen management, and
 pointer buttons for a knob.
 
 ### Cars without a touch screen
@@ -129,7 +129,17 @@ the ring goes into AnyAuto's bar like above. **Done** brings the usual buttons b
   phone as usual. On some (Android 17 on a Pixel, for example) the car screen would sleep with
   the phone, so AnyAuto keeps the phone awake with its screen off. That's on purpose, and the
   phone goes back to normal when you leave AnyAuto. To use the phone meanwhile, turn on
-  ⋮ → **Keep the phone's screen on**.
+  ⋮ → **Phone screen** → **Keep screen on**.
+- **Smart mode (experimental)** is an optional third choice under **Phone screen**.
+  It requires a secure screen lock. While the phone is unlocked, you can use it as usual.
+  On phones where the car display sleeps with the phone, AnyAuto waits for a secure lock
+  and then tries to resume the car display with the phone panel off. The car display may
+  pause briefly and the phone may light up. To unlock, press the power button once and
+  wait for the lock screen. If the car display runs independently, the phone is left alone.
+- **Typing on the phone:** choose ⋮ → **Keyboard** → **On the phone**. In smart mode,
+  while parked, unlock the phone before selecting the text field on the car display.
+  Lock it again when done. With either of the other screen modes, selecting the phone
+  keyboard keeps the phone screen lit.
 - **Apps on the car screen skip the phone's lock,** like Android Auto's own apps.
 - **Some apps show black:** apps that protect their windows, such as banking apps, Netflix and
   other DRM video, and Chrome incognito tabs. YouTube works.
@@ -171,10 +181,12 @@ Android Auto (car screen)                AnyAuto app process              Shizuk
   distances, flings and pinch steps), and AnyAuto turns them back into touches. A knob or
   touchpad only reaches the app in Android Auto's pan mode, so AnyAuto draws its own pointer
   there.
-- **Keyboard:** the display's keyboard policy is *local*, so the keyboard opens on the car
-  screen.
-- **The phone's screen:** where the virtual display shares the phone's display group, AnyAuto
-  keeps the phone awake and powers off only the phone's own panel.
+- **Keyboard:** the virtual display uses the *local* keyboard policy for the car keyboard
+  and *fallback display* for the phone keyboard. Smart mode preserves that choice.
+- **The phone's screen:** for a shared display group, the default with the car keyboard
+  keeps the phone awake and powers off only its panel. In smart mode the phone app reports
+  secure lock state to the Shizuku service. Unlocking releases the wake lock and restores
+  normal panel control.
 
 ## Build
 

@@ -18,6 +18,8 @@ public final class Prefs {
     private static final String STRETCH_PORTRAIT = "stretch_portrait";
     private static final String STRETCHED_APPS = "stretched_apps";
     private static final String KEEP_PHONE_ON = "keep_phone_on";
+    private static final String SMART_SCREEN = "smart_screen";
+    static final int SCREEN_DARK = 0, SCREEN_ON = 1, SCREEN_SMART = 2;
     private static final String AUTO_UPDATE = "auto_update";
     private static final String UPDATE_CHECKED = "update_checked";
     private static final String UPDATE_VERSION = "update_version";
@@ -223,13 +225,18 @@ public final class Prefs {
         p(c).edit().putStringSet(STRETCHED_APPS, new HashSet<>(packages)).apply();
     }
 
-    /** The phone stays awake with its screen on while the car shows AnyAuto (default off). */
-    public static boolean keepPhoneOn(Context c) {
-        return p(c).getBoolean(KEEP_PHONE_ON, false);
+    static int screenMode(Context c) {
+        if (p(c).getBoolean(SMART_SCREEN, false)) return SCREEN_SMART;
+        return p(c).getBoolean(KEEP_PHONE_ON, false) ? SCREEN_ON : SCREEN_DARK;
     }
 
-    public static void setKeepPhoneOn(Context c, boolean on) {
-        p(c).edit().putBoolean(KEEP_PHONE_ON, on).apply();
+    static boolean darkenPhone(Context c) {
+        return screenMode(c) == SCREEN_DARK && keyboardOnCar(c);
+    }
+
+    static void setScreenMode(Context c, int mode) {
+        p(c).edit().putBoolean(SMART_SCREEN, mode == SCREEN_SMART)
+                .putBoolean(KEEP_PHONE_ON, mode == SCREEN_ON).apply();
     }
 
     /** Check GitHub for a new version when AnyAuto is opened (default on). */
