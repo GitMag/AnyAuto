@@ -50,7 +50,7 @@ public final class SmartFocusService extends AccessibilityService {
                 || (pending != null && !pending.isDone())) return new Frame(Status.BUSY);
         try {
             pending = reader.submit(() -> scan(pkg, id, width, height, dpi));
-            return pending.get(180, TimeUnit.MILLISECONDS);
+            return pending.get(Scan.TIME_MS + 60, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException
@@ -78,7 +78,7 @@ public final class SmartFocusService extends AccessibilityService {
             scan.visit(root, 0);
             if (scan.incomplete) return new Frame(Status.BUSY);
             if (scan.protectedContent) return new Frame(Status.BLOCKED);
-            return new Frame(w.getId(), scan.boxes);
+            return new Frame(w.getId(), scan.targets.boxes);
         }
         return new Frame(Status.MISSING);
     }
@@ -86,15 +86,17 @@ public final class SmartFocusService extends AccessibilityService {
     private static final class Scan {
         final String pkg;
         final int width, height, minSize;
-        final List<FocusTarget> boxes = new ArrayList<>();
-        final long until = SystemClock.uptimeMillis() + 140;
-        int remaining = 600;
+        final FocusCandidates targets;
+        static final int TIME_MS = 260;
+        final long until = SystemClock.uptimeMillis() + TIME_MS;
+        int remaining = 3200;
         boolean incomplete, protectedContent;
 
         Scan(String pkg, int width, int height, int dpi) {
             this.pkg = pkg;
             this.width = width;
             this.height = height;
+            targets = new FocusCandidates(width, height, dpi, "com.autonavi.minimap".equals(pkg));
             minSize = Math.max(1, 12 * dpi / 160);
         }
 
@@ -103,28 +105,53 @@ public final class SmartFocusService extends AccessibilityService {
                 protectedContent = true;
                 return;
             }
-            if (depth > 40) {
+            if (depth > 64) {
                 incomplete = true;
                 return;
             }
-            if (node.isVisibleToUser() && node.isEnabled() && (node.isClickable() || node.isEditable())) {
+            FocusTarget box = null;
+            if (node.isVisibleToUser() && node.isEnabled() && FocusCandidates.actionable(
+                    node.isClickable(), node.getActionList().contains(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK),
+                    node.isEditable(), node.isScrollable())) {
                 Rect r = new Rect();
                 node.getBoundsInScreen(r);
                 if (r.intersect(0, 0, width, height) && r.width() >= minSize && r.height() >= minSize
                         && r.width() * (long) r.height() < width * (long) height / 3) {
-                    FocusTarget box = new FocusTarget(r.left, r.top, r.right, r.bottom, node.isEditable());
-                    boxes.add(box);
+                    box = new FocusTarget(r.left, r.top, r.right, r.bottom, node.isEditable());
                 }
             }
             int count = node.getChildCount();
+            String role = String.valueOf(node.getClassName());
+            int start = box == null ? -1 : targets.begin(box, node.isCheckable()
+                    || "android.widget.Button".equals(role)
+                    || "android.widget.ImageButton".equals(role));
+            if (count > 0) visitChildren(node, count, depth);
+            if (start >= 0 && !incomplete) targets.finish(start, box);
+        }
+
+        private void visitChildren(AccessibilityNodeInfo node, int count, int depth) {
+            List<AccessibilityNodeInfo> children = new ArrayList<>(Math.min(count, 32));
             for (int i = 0; i < count; i++) {
                 if (--remaining < 0 || SystemClock.uptimeMillis() >= until) {
                     incomplete = true;
                     return;
                 }
-                AccessibilityNodeInfo child = node.getChild(i);
-                if (child != null) visit(child, depth + 1);
-                else incomplete = true;
+                AccessibilityNodeInfo child = Build.VERSION.SDK_INT >= 33
+                        ? node.getChild(i, AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID
+                                | AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE)
+                        : node.getChild(i);
+                if (child == null) {
+                    incomplete = true;
+                    return;
+                }
+                children.add(child);
+            }
+            // Higher drawing order is in front. On ties the last child is normally on top.
+            if (count > 1) children.sort((a, b) -> Integer.compare(a.getDrawingOrder(), b.getDrawingOrder()));
+            for (int i = count - 1; i >= 0; i--) {
+                visit(children.get(i), depth + 1);
+                if (incomplete) return;
             }
         }
     }

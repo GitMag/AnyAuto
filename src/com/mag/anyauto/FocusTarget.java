@@ -36,18 +36,27 @@ final class FocusTarget {
     // reachable even if its centre is off to one side. Never wrap around a map edge.
     static FocusTarget next(List<FocusTarget> targets, int x, int y, int dx, int dy) {
         FocusTarget best = null;
+        boolean aligned = false;
         double score = Double.POSITIVE_INFINITY;
         for (FocusTarget t : targets) {
             if (t.contains(x, y)) continue;
             int ahead = (t.x() - x) * dx + (t.y() - y) * dy;
             if (ahead <= 0) continue;
-            int gap = dx != 0 ? Math.max(t.top - y, y - t.bottom)
+            int gap = dx != 0 ? Math.max(t.top - y, y - t.bottom + 1)
                     : Math.max(t.left - x, x - t.right);
             int offset = Math.abs(dx != 0 ? t.y() - y : t.x() - x);
-            if (gap > ahead) continue;
+            // A near diagonal in the row behind a toolbar must not beat its next button.
+            // A wide row's centre may point into the gutter between two buttons.
+            // Allow a small horizontal miss for vertical moves only, without
+            // expanding the actual hit boxes or favouring a distant side column.
+            int tolerance = dy == 0 ? 0 : Math.min(t.right - t.left, 2 * (t.bottom - t.top)) / 8;
+            boolean inLine = gap <= tolerance;
+            if (gap > ahead || (aligned && !inLine)) continue;
             double cost = ahead + 2.5 * Math.max(0, gap) + 0.25 * offset;
-            if (cost < score) {
+            if (best == null || (inLine && !aligned) || cost < score
+                    || (dy != 0 && cost == score && t.left < best.left)) {
                 best = t;
+                aligned = inLine;
                 score = cost;
             }
         }
